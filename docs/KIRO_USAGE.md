@@ -47,7 +47,7 @@
 - The Kiro hook (task 4) has not been created and has not been verified.
 - Playwright is not installed and was not used; browser checks so far used headless Chrome 158 and Edge 159 over the DevTools protocol and were not run in the user's own browser window.
 - CSP enforcement in the audit frame has not been shown by a probe yet (planned in task 20).
-- The overlay, the findings ledger, the meter and the export button are not implemented yet. The app shell, the sample selector, the paste dialog, the Spirit Vision switch (state only, no scan is connected) and the preview frame exist, but the UI has not been opened in a real browser; only jsdom tests ran for it. The audit frame is not yet imported by the UI, so axe-core is not yet in the built bundle.
+- The overlay, the findings ledger, the meter and the export button are not implemented yet. The app shell, the sample selector, the paste dialog, the Spirit Vision switch (state only, no scan is connected) and the preview frame exist. A headless Chrome 158 smoke test of the built UI passed (see "UI smoke test and CSP probe" below); the UI has not been checked in Edge or in a headed browser. The audit frame is not yet imported by the UI, so axe-core is not yet in the built bundle.
 - The optional property tests P9, P10, P11, P12, P13, P14, P15, P16, P17, P18 and P19 were not written. Properties P1 to P8 were run.
 - A commit named "Add npm test hook for src/engine" exists in the history (8334f39), but it contains only a change to `src/engine/darkPatternChecks.ts` and no hook file. No hook file exists under `.kiro/`, and no hook run has been observed, so the hook is not verified.
 - Real-browser checks of the engine checks ran only in headless Chrome 158 and Edge 159, with one input per case; they are not a substitute for the live-preview check planned in task 20.
@@ -76,3 +76,24 @@
   - Grimmart and Moonlit have no landmarks, so `landmark-one-main` and `region` account for 16 and 9 of their findings.
 - Build output: one JavaScript file and one CSS file in `dist/assets`, plus `index.html`, no extra chunks. The `http(s)://` strings in the JavaScript are XML namespace identifiers (w3.org) and a React error-message URL; none is fetched. Axe is not in this bundle yet because nothing in the UI imports the adapter; the single-bundle check has to be repeated when the audit is wired in (task 17).
 - jsdom does not enforce `sandbox`, CSP or `inert`, so the preview and dialog tests check attributes, strings and parsed structure only.
+
+### Sample landmarks (after tasks 13 to 15)
+- Grimmart Checkout and Moonlit Signup now wrap their content in `<main>` (Grimmart also has a `<header>`); no intended defect was touched and no axe rule was filtered. No test needed changing.
+- Real-browser re-run (headless Chrome 158.0.8127.108 and Edge 159.0.4402.36, `samplesProbe.js` with `cdpRun.mjs`), identical in both browsers, no `AuditError`, no audit frame left behind:
+  - Grimmart Checkout: 10 findings: `image-alt` 1, `color-contrast` 1, `label` 1, `button-name` 1, `tabindex` 1, `phantom-urgency-cue` 2, `phantom-prechecked-optin` 1, `phantom-confirm-shaming` 1, `phantom-role-not-focusable` 1. `landmark-one-main` and `region` no longer appear (they were 16 of the earlier 26).
+  - Moonlit Signup: 7 findings: `image-alt` 1, `color-contrast` 2, `label` 2, `button-name` 1, `tabindex` 1; no dark-pattern finding (they were 9 of the earlier 16 landmark findings).
+  - Lantern Books: 0 findings.
+  - No other axe rule fired after the change.
+
+### UI smoke test and CSP probe (headless Chrome 158.0.8127.108 only)
+- Smoke test of the BUILT UI served by `vite preview` on 127.0.0.1 (`scripts/axeIframeSpike/uiSmoke.mjs`, DevTools protocol, not Playwright). First run: 1 console error, a 404 for `/favicon.ico`. Fix: an inline `<link rel="icon" href="data:,">` in `index.html` (no request). Second run, measured:
+  - 0 console errors or warnings, 0 uncaught exceptions. Requests: the document, one JS file and one CSS file, all local, plus one `data:` PNG (not a network request). No non-local request and no failed load.
+  - The skip link ("Skip to main content") is the first element reached by Tab. The Spirit Vision switch (`aria-checked`) flipped on Enter, flipped back on Enter, flipped on Space and back on Space (one toggle per key press).
+  - Paste dialog: opens with focus on the textarea; the app shell has `inert` while it is open (and not before or after); 8 Tab and 8 Shift+Tab presses never left the dialog; Escape closes it and focus returns to the "Paste HTML" button.
+  - Preview iframe: `sandbox` is exactly `allow-same-origin`, it has no `src` attribute, its srcdoc has the CSP meta as the first child of `head` with content `default-src 'none'; style-src 'unsafe-inline'; img-src data:;`, and no script elements. Choosing another sample changed `data-revision` (1 to 2) and the srcdoc.
+  - Screenshots at 1280 and 600 px width were saved outside the repo (`%TEMP%\ui-smoke2-1280.png`, `%TEMP%\ui-smoke2-600.png`). At 1280 px the preview and findings panels are side by side; at 600 px they are stacked; no horizontal scrolling at either width.
+- CSP-enforcement probe against the real preview builder (`scripts/axeIframeSpike/cspProbe.js`, a local HTTP listener on a free port logging every request, hostile payload built with `stampIds` only so the sanitizer was bypassed): an inline `<script>` without nonce (fetch, image and beacon to the listener), an `<img src="http://127.0.0.1:PORT/...">`, CSS `background:url(...)` in a `style` attribute and in a `<style>` element, and an `onload` handler on a data image.
+  - Production configuration (sandbox `allow-same-origin` plus the CSP): 0 requests reached the listener. Console messages: scripts and the handler were blocked by the sandbox ("Blocked script execution ... allow-scripts permission is not set"); the three remote image and CSS requests were blocked by the CSP (`img-src data:`).
+  - Diagnostic variants (not production): sandbox only (no CSP): 3 requests arrived (the remote image and both CSS backgrounds), no script request arrived; CSP only (no sandbox attribute): 0 arrived, the CSP blocked the inline script, the inline handler and the three image and CSS requests; neither control: 7 requests arrived (script fetch, script image, script beacon, image, both CSS backgrounds, handler), which shows the listener receives requests.
+  - Result: enforced for these payloads in Chrome 158. Not measured: other payload types (for example `<link>`, `@font-face`, iframes, form posts), Edge, other browsers.
+- No process with `spike-profile-` remained after any run; the preview server, the probe dev server and the listener were stopped.

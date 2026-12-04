@@ -275,7 +275,7 @@ export function selectFinding(doc: Document, index: number | null): void; // man
 
 **`src/samples/`** — `grimmart-checkout.html`, `moonlit-signup.html`, `lantern-books.html`: static strings/files, no scripts, matching Req 1.9-1.11.
 
-**`src/ui/`** — React components: `InputPanel`, `PasteDialog`, `SpiritVisionSwitch`, `PreviewFrame`, `FindingsLedger`, `FindingCard`, `MeterDisplay`, `ExportButton`, `Footer`. Each holds presentation and event wiring only; all decisions delegate to `src/engine/*`.
+**`src/ui/`** — React components: `InputPanel`, `PasteDialog`, `SpiritVisionSwitch`, `PreviewFrame`, `FindingsLedger`, `FindingCard`, `MeterDisplay`, `ExportButton`, `Footer`. Each holds presentation and event wiring only; all decisions delegate to `src/engine/*`. `MeterDisplay` is shown to users as the "Haunt Meter", with the tooltip text "A weighted count of findings. Not an accessibility score, and not a compliance or risk rating." on hover and keyboard focus; the word "score" appears in no other visible UI text, and the internal `meterScore` name is unchanged.
 
 **`src/styles/`** — `tokens.css` (CSS variables from design.md tokens), component CSS.
 
@@ -348,7 +348,7 @@ The spike was run against one sample document, so the selector-resolution result
 
 Every audit-frame outcome removes the frame and message listener in a `finally` block, so repeated scans never leave frames or listeners behind. A failed or timed-out scan never produces a `"success"` result (Req 3.7, 12.4).
 
-UI states driven directly by `AuditResult`/loading flags: **loading** (Spirit Vision on, audit in flight, Req 7.11), **empty/no-findings** ("No automated findings detected in this scan. This is not proof of accessibility." plus the human-judgment note, Req 7.13, 12.7), **error** (message + retry, Req 7.12; for an audit-frame failure the ledger shows a plain notice that the axe scan could not run, using the `AuditError` message, together with `partialFindings`, the usual limitations note, and retry; the meter is hidden while the scan failed), **success** (ledger + overlay). Spirit Vision off always shows the "turn on Spirit Vision" prompt and no Findings (Req 6.11).
+UI states driven directly by `AuditResult`/loading flags: **loading** (Spirit Vision on, audit in flight, Req 7.11), **empty/no-findings** ("No automated findings detected in this scan. This is not proof of accessibility." plus the human-judgment note, Req 7.13, 12.7), **error** (message + retry, Req 7.12; for an audit-frame failure the ledger shows a plain notice that the axe scan could not run, using the `AuditError` message, together with `partialFindings`, the usual limitations note, and retry; the Haunt Meter is hidden while the scan failed), **success** (ledger + overlay). Spirit Vision off always shows the "turn on Spirit Vision" prompt and no Findings (Req 6.11).
 
 ## Security and Privacy Design
 
