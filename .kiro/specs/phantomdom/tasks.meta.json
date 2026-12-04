@@ -554,6 +554,123 @@
         "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
         "timestamp": 1796395561193
       }
+    ],
+    "13.1 Write the three fictional sample HTML files in `src/samples/`": [
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796396726500
+      },
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796396895112
+      }
+    ],
+    "13.2 Write unit tests for samples": [
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796396895416
+      },
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796397046266
+      }
+    ],
+    "13. Samples": [
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796397046475
+      }
+    ],
+    "14.1 Build the app shell": [
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796397130089
+      },
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796397341894
+      }
+    ],
+    "14.2 Build `InputPanel` and `PasteDialog`": [
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796397342323
+      },
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796397702577
+      }
+    ],
+    "14.3 Build `SpiritVisionSwitch`": [
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796397702868
+      },
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796397873646
+      }
+    ],
+    "14.4 Write UI tests for the shell": [
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796397874428
+      },
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796398118832
+      }
+    ],
+    "14. UI shell, sample selection, and paste dialog": [
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796398119090
+      }
+    ],
+    "15.1 Implement preview document builder": [
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796398119298
+      },
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796398233343
+      }
+    ],
+    "15.2 Build `PreviewFrame`": [
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796398233664
+      },
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796398443332
+      }
+    ],
+    "15.3 Write unit tests for the preview": [
+      {
+        "executionId": "a27acc23-585c-4bf3-b10b-be59543c0d9b",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796398444718
+      }
     ]
   }
 }

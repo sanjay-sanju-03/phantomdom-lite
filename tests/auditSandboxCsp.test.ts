@@ -1,6 +1,7 @@
 /**
  * Unit tests for the Audit_Frame sandbox and CSP strings (task 7.8).
- * Validates: Requirements 2.10, 2.15, 2.16, 2.17, 12.9.
+ * Validates: Requirements 2.10, 2.15, 2.16, 2.17, 12.9. Also covers the visible preview constants SANDBOX_VALUE and
+ * PREVIEW_CSP from src/ui/previewDocument.ts (task 15.3).
  *
  * IMPORTANT: jsdom does not execute the srcdoc scripts of an iframe. These tests therefore check strings and
  * document structure only (parsed with DOMParser). They do not prove that axe runs, or that the CSP is enforced,
@@ -16,6 +17,7 @@ import {
   generateNonce,
   runAxeInAuditFrame,
 } from "../src/engine/axeAdapter";
+import { PREVIEW_CSP, SANDBOX_VALUE } from "../src/ui/previewDocument";
 
 const NONCE = "dGhpcy1pcy1hLWd1ZXNzZWQtbm9uY2U9PQ==";
 const FAKE_AXE = "var axe={run:function(){}};";
@@ -118,8 +120,26 @@ describe("sandbox (Req 2.15)", () => {
     }
   });
 
-  it.skip("preview constant not present yet (task 15)", () => {
-    // The visible preview's sandbox constant does not exist in src/ yet. Not invented here.
+  it("SANDBOX_VALUE (preview) is exactly allow-same-origin with one token and no other permission", () => {
+    expect(SANDBOX_VALUE).toBe("allow-same-origin");
+    expect(SANDBOX_VALUE.split(/\s+/).filter(Boolean)).toEqual(["allow-same-origin"]);
+    for (const token of ["allow-scripts", "allow-forms", "allow-popups", "allow-top-navigation", "allow-modals", "allow-downloads"]) {
+      expect(SANDBOX_VALUE.split(/\s+/)).not.toContain(token);
+      expect(SANDBOX_VALUE).not.toContain(token);
+    }
+  });
+
+  it("neither exported sandbox constant pairs allow-scripts with allow-same-origin", () => {
+    for (const value of [SANDBOX_VALUE, AUDIT_SANDBOX]) {
+      const tokens = value.split(/\s+/);
+      expect(tokens.includes("allow-scripts") && tokens.includes("allow-same-origin")).toBe(false);
+    }
+  });
+
+  it("PREVIEW_CSP is exactly the expected policy and is the base of the audit frame CSP", () => {
+    expect(PREVIEW_CSP).toBe("default-src 'none'; style-src 'unsafe-inline'; img-src data:;");
+    expect(cspOf(build())).toBe(`${PREVIEW_CSP} script-src 'nonce-${NONCE}';`);
+    expect(cspOf(build()).startsWith(PREVIEW_CSP)).toBe(true);
   });
 });
 

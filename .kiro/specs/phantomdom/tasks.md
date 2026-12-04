@@ -228,42 +228,42 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
 - [x] 12. Checkpoint - Engine complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 13. Samples
-  - [ ] 13.1 Write the three fictional sample HTML files in `src/samples/`
+- [x] 13. Samples
+  - [x] 13.1 Write the three fictional sample HTML files in `src/samples/`
     - `grimmart-checkout.html`, `moonlit-signup.html`, `lantern-books.html` plus an `index.ts` exporting them (default Grimmart Checkout); contents per Requirements 1.9 to 1.11; no scripts, no real brands, self-contained CSS only
     - ACCEPTANCE RULE: every built-in sample must complete a real axe audit without an `AuditError`, verified in headless Chrome and Edge over the DevTools protocol (not Playwright) by running the production path (`prepareDocument`, a live srcdoc preview, `runAxeInAuditFrame`/`analyze`) per sample and per browser. Record browser versions and the rule IDs found per sample. If the check cannot be run, record it as "not run", never as passed
     - Samples must not contain form controls whose `name` or `id` equals a DOM method that axe calls (such as `getAttribute`)
     - Grimmart Checkout must still produce the intended accessibility findings (`image-alt`, `label`, `color-contrast`, `button-name` where applicable) and the three dark-pattern findings
     - _Requirements: 1.1, 1.8, 1.9, 1.10, 1.11_
-  - [ ] 13.2 Write unit tests for samples
+  - [x] 13.2 Write unit tests for samples
     - Exactly three samples; no `script` elements; Grimmart yields at least one Finding per heuristic; Lantern yields zero dark-pattern Findings and zero keyboard-check Findings; Moonlit has a positive `tabindex`
     - Test the acceptance rule from 13.1 as far as jsdom allows: no sample has a form control whose `name` or `id` equals a DOM method axe calls (such as `getAttribute`), and Grimmart's expected axe rule IDs and three dark-pattern findings are present in the recorded results. The real-browser audit per sample and browser is run and recorded in task 20; if not run, it is recorded as "not run"
     - _Requirements: 1.8, 5.9, 5.10, 1.10, 1.11_
 
-- [ ] 14. UI shell, sample selection, and paste dialog
-  - [ ] 14.1 Build the app shell
+- [x] 14. UI shell, sample selection, and paste dialog
+  - [x] 14.1 Build the app shell
     - `src/ui/App.tsx` and `main.tsx` wiring; `header`, `main`, `footer` landmarks; heading hierarchy; two-column layout at 900 px and wider with visible divider, stacked below; footer with offline/privacy note, axe-core (MPL-2.0) and DOMPurify credits, and "Automated checks are not a full audit."
     - Initial state selects Grimmart Checkout and shows an instruction of at most two sentences about Spirit Vision
     - _Requirements: 1.2, 11.1, 11.9, 11.10, 11.11, 12.5_
-  - [ ] 14.2 Build `InputPanel` and `PasteDialog`
+  - [x] 14.2 Build `InputPanel` and `PasteDialog`
     - Sample selector with three options; selecting clears previous Findings; Paste HTML dialog with labeled text area, submit, cancel; submitted text goes through `prepareDocument` and the App keeps the stamped HTML; focus moves in, Tab trapped, Escape closes and returns focus to the trigger; validation messages for empty and over-200 KB input that keep the previous document; sanitizer errors shown with retry
     - _Requirements: 1.1, 1.3, 1.4, 1.5, 1.6, 1.7, 2.13, 2.19, 11.2, 11.3, 11.4_
-  - [ ] 14.3 Build `SpiritVisionSwitch`
+  - [x] 14.3 Build `SpiritVisionSwitch`
     - `role="switch"`, accessible name, visible "Spirit Vision: On" or "Spirit Vision: Off" text, Space and Enter operable, wired into the header and App state
     - _Requirements: 6.1, 6.2, 11.2_
-  - [ ] 14.4 Write UI tests for the shell
+  - [x] 14.4 Write UI tests for the shell
     - Sample selection changes the document; paste dialog opens, validates, closes on Escape, restores focus; switch toggles by keyboard and its label matches state; landmarks and footer text present
     - _Requirements: 1.1, 1.3, 1.4, 1.6, 1.7, 6.1, 6.2, 11.1, 11.3, 11.4, 11.11_
 
 - [ ] 15. Sandboxed preview
-  - [ ] 15.1 Implement preview document builder
+  - [x] 15.1 Implement preview document builder
     - `src/ui/previewDocument.ts`: `SANDBOX_VALUE` whose only token is `allow-same-origin` (no scripts, forms, popups, or top navigation) and `buildSrcdoc` injecting the CSP meta (`default-src 'none'`, inline styles, `data:` images) into the stamped HTML. The visible preview is unchanged by the Audit_Frame design
     - _Requirements: 2.8, 2.9, 2.10, 2.11_
-  - [ ] 15.2 Build `PreviewFrame`
+  - [x] 15.2 Build `PreviewFrame`
     - `iframe` with `srcdoc` and sandbox; label "Sanitized static preview: scripts and live behavior do not run"; load detection with timeout; frame-load failure shows an error with retry and no Findings; exposes the frame document and its current width to the App; no network requests, no `localStorage` for user HTML
     - The Audit_Frame is not owned by this component. The audit pipeline (task 17.4) creates it per scan through `runAxeInAuditFrame` and removes it after every scan
     - _Requirements: 2.8, 2.12, 2.14, 12.1, 12.2, 12.4, 12.8_
-  - [ ] 15.3 Write unit tests for the preview
+  - [-] 15.3 Write unit tests for the preview
     - Preview sandbox string is exactly `allow-same-origin` and omits `allow-scripts`, `allow-forms`, `allow-popups`, `allow-top-navigation`
     - Audit frame sandbox string (from `AUDIT_SANDBOX`) is exactly `allow-scripts` and omits `allow-same-origin`; neither frame ever pairs `allow-scripts` with `allow-same-origin`
     - Preview srcdoc contains the CSP; label text present; load failure shows retry and no Findings

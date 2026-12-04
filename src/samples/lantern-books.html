@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lantern Books</title>
+<style>
+  body { margin: 0; background: #ffffff; color: #111111; font-family: Georgia, "Times New Roman", serif; font-size: 16px; line-height: 1.5; }
+  header, main, footer { max-width: 600px; margin: 0 auto; padding: 12px 16px; }
+  header { border-bottom: 2px solid #1a2a4a; }
+  .logo { font-size: 20px; font-weight: bold; color: #1a2a4a; margin: 0; }
+  nav ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; gap: 16px; }
+  a { color: #0a2a6b; text-decoration: underline; }
+  h1 { font-size: 26px; margin: 16px 0 8px; color: #111111; }
+  h2 { font-size: 20px; margin: 20px 0 8px; color: #111111; }
+  h3 { font-size: 17px; margin: 0 0 4px; color: #111111; }
+  .search { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 12px 0; }
+  .search div { display: flex; flex-direction: column; }
+  label { font-weight: bold; margin-bottom: 4px; color: #111111; }
+  input[type="search"], select { padding: 8px; font-size: 16px; border: 1px solid #333333; background: #ffffff; color: #111111; }
+  button { background: #1a2a4a; color: #ffffff; border: 0; padding: 9px 16px; font-size: 16px; }
+  .books { list-style: none; margin: 0; padding: 0; }
+  .books li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid #cccccc; }
+  .books img { width: 48px; height: 64px; background: #c9d3e8; border: 1px solid #333333; }
+  .books p { margin: 0; color: #222222; }
+  footer { border-top: 2px solid #1a2a4a; margin-top: 16px; color: #222222; }
+</style>
+</head>
+<body>
+<header>
+  <p class="logo">Lantern Books</p>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="#catalogue">Catalogue</a></li>
+      <li><a href="#about">About the shop</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </nav>
+</header>
+<main>
+  <h1>Find your next read</h1>
+  <p>Lantern Books is a small shop for second-hand novels and poetry. Browse the shelf below or read <a href="#about">about the shop</a>.</p>
+
+  <h2 id="catalogue">Search the catalogue</h2>
+  <div class="search">
+    <div>
+      <label for="lb-search">Title or author</label>
+      <input type="search" id="lb-search" autocomplete="off">
+    </div>
+    <div>
+      <label for="lb-genre">Genre</label>
+      <select id="lb-genre">
+        <option value="all">All genres</option>
+        <option value="novel">Novels</option>
+        <option value="poetry">Poetry</option>
+      </select>
+    </div>
+    <button type="button">Search</button>
+  </div>
+
+  <h2>On the shelf</h2>
+  <ul class="books">
+    <li>
+      <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" width="48" height="64" alt="Blue cloth cover of The Salt Road">
+      <div>
+        <h3>The Salt Road</h3>
+        <p>A novel about a family of ferry keepers. $9.50</p>
+      </div>
+    </li>
+    <li>
+      <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" width="48" height="64" alt="Pale blue cover of Evening Lamps">
+      <div>
+        <h3>Evening Lamps</h3>
+        <p>Short poems about small towns after dark. $7.00</p>
+      </div>
+    </li>
+  </ul>
+
+  <h2 id="about">About the shop</h2>
+  <p>We are open for browsing on weekdays and Saturdays. Every book is checked and priced by hand.</p>
+</main>
+<footer>
+  <p id="contact">Questions about an order? Visit the <a href="#catalogue">catalogue</a> or ask at the counter.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moonlit Signup</title>
+<style>
+  body { margin: 0; padding: 16px; background: #14162b; color: #f0f0f8; font-family: Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.45; }
+  .card { max-width: 480px; margin: 0 auto; background: #20233f; border: 1px solid #4a4e7a; border-radius: 8px; padding: 20px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand img { width: 40px; height: 40px; background: #8c92d9; border-radius: 50%; }
+  h1 { font-size: 24px; margin: 0; }
+  h2 { font-size: 18px; margin: 18px 0 8px; }
+  .lead { color: #5d6190; margin: 12px 0; }
+  .field { margin: 12px 0; }
+  .field label { display: block; margin-bottom: 4px; }
+  input[type="text"], input[type="password"] { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #8c92d9; border-radius: 4px; background: #0e1022; color: #f0f0f8; font-size: 16px; }
+  .row { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+  .help { color: #5d6190; font-size: 14px; }
+  .actions { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+  .primary { background: #c9ccff; color: #14162b; border: 0; border-radius: 4px; padding: 10px 18px; font-size: 16px; }
+  .eye { width: 36px; height: 36px; background: #3a3e6b; border: 1px solid #8c92d9; border-radius: 4px; }
+  a { color: #c9ccff; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">
+    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==" width="40" height="40">
+    <h1>Moonlit</h1>
+  </div>
+  <p class="lead">Create an account to keep your sleep notes in one place.</p>
+
+  <h2>Your details</h2>
+  <div class="field">
+    <label for="ml-username">Username</label>
+    <input type="text" id="ml-username" autocomplete="off">
+  </div>
+  <div class="field">
+    <input type="text" id="ml-email" autocomplete="off">
+  </div>
+  <div class="field">
+    <input type="password" id="ml-secret" autocomplete="off">
+    <p class="help">Use at least eight characters.</p>
+  </div>
+  <div class="row">
+    <input type="checkbox" id="ml-remember">
+    <label for="ml-remember">Remember me on this device</label>
+  </div>
+  <div class="actions">
+    <button type="button" class="primary">Create account</button>
+    <button type="button" class="eye"></button>
+    <a href="#" tabindex="2">Already have an account?</a>
+  </div>
+</div>
+</body>
+</html>
