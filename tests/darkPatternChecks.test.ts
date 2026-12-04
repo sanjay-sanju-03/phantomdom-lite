@@ -158,13 +158,51 @@ describe("pre-checked opt-in: boundaries (Req 5.2)", () => {
     expect(f.finding.evidence).not.toMatch(/\s{2,}|\n/);
   });
 
-  it("matches a term only as a whole word (plural 'newsletters' is not in the list)", () => {
+  it("matches the plural 'newsletters' as a whole word (list has exactly one new term)", () => {
     expect(MARKETING_TERMS).toContain("newsletter");
-    expect(MARKETING_TERMS).not.toContain("newsletters");
+    expect(MARKETING_TERMS).toContain("newsletters");
+    // "newsletters" is the only term added; any other change to the list must change this expectation on purpose.
+    expect([...MARKETING_TERMS]).toEqual([
+      "marketing",
+      "newsletter",
+      "newsletters",
+      "offers",
+      "promotions",
+      "promotional",
+      "deals",
+      "partner",
+      "partners",
+      "third parties",
+      "affiliates",
+      "special offers",
+      "sponsor",
+      "share my information with",
+      "share my data with",
+      "share my details with",
+    ]);
     const s = scan(`<input type="checkbox" id="c" checked><label for="c">Subscribe to newsletters</label>`);
-    expect(s.optin).toEqual([]);
+    const f = only(s.optin, s.doc, "c", OPTIN);
+    expect(f.finding.evidence).toContain("Subscribe to newsletters");
   });
-
+  it("does not flag words that merely contain a marketing term, including the new plural", () => {
+    for (const word of ["supernewsletters", "newslettersome", "newsletterless", "mynewsletter", "dealership", "partnership", "offerings", "sponsorship", "marketplace", "affiliated"]) {
+      const s = scan(`<input type="checkbox" id="c" checked><label for="c">Sign up for ${word} today</label>`);
+      expect(s.optin, word).toEqual([]);
+    }
+  });
+  it("counts the label text once when the checkbox is inside a label whose for points at itself", () => {
+    const text = "Send me offers and newsletters from partners";
+    const s = scan(`<label for="self-id"><input type="checkbox" id="self-id" checked> ${text}</label>`);
+    const f = only(s.optin, s.doc, "self-id", OPTIN);
+    expect(f.finding.evidence).toBe(`checked attribute; label text: "${text}"`);
+    expect(f.finding.evidence.split(text).length - 1).toBe(1);
+  });
+  it("still lists the text of two different labels (a for label and a different wrapping label) once each", () => {
+    const s = scan(`<label for="c">Offers by email</label><label><input type="checkbox" id="c" checked> Newsletter</label>`);
+    const f = only(s.optin, s.doc, "c", OPTIN);
+    expect(f.finding.evidence.split("Offers by email").length - 1).toBe(1);
+    expect(f.finding.evidence.split("Newsletter").length - 1).toBe(1);
+  });
   it("matches multi-word terms across any whitespace run", () => {
     const s = scan(`<label><input type="checkbox" id="c" checked> Share  my\n information   with advertisers</label>`);
     only(s.optin, s.doc, "c", OPTIN);

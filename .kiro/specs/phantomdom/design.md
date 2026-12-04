@@ -79,7 +79,7 @@ flowchart TB
 5. On success, the parent writes the Overlay into the preview document via `overlay.applyOverlay(previewDocument, findings)` (elements located by `[data-pd-id="..."]`) and renders the `Findings_Ledger` and `Meter` from the same list.
 6. On any failure (sanitizer throw, frame load failure, audit-frame timeout, malformed message, axe error; wrong-source and wrong-nonce messages are ignored and surface only as a timeout), the parent shows a recoverable error state and never renders a successful result for that step (Req 2.13-2.14, 2.22-2.23, 3.7, 12.4).
 7. User selects a Finding card. The parent calls `overlay.selectFinding(previewDocument, index)`, which removes `data-phantom-selected` from the prior element, adds it to the new target, and calls `scrollIntoView` (Req 7.2-7.3).
-8. User clicks "Export Kiro requirements". The parent calls `ears.exportMarkdown(findings, docName)` and triggers a download of `phantomdom-requirements.md` (Req 9.1-9.2).
+8. User clicks "Export Kiro requirements". The parent calls `ears.exportMarkdown(located.map((l) => l.finding), { documentName })` and triggers a download of `phantomdom-requirements.md` (Req 9.1-9.2).
 
 ## Data Models
 
@@ -227,12 +227,20 @@ export function runDarkPatternChecks(doc: Document): LocatedFinding[];
 ```
 Same cross-realm rule as `keyboardChecks.ts`: no `instanceof` against parent-realm constructors on iframe nodes; findings keyed by `data-pd-id`. Same Req 4.9 rule: prototype calls (`Element.prototype.getAttribute/hasAttribute/... .call(el, ...)`) or document-level queries on the preview document; never `form.elements`, `form.action`, `form.attributes`, or method calls directly on pasted elements.
 
+**`src/engine/findingId.ts`**
+```typescript
+export function deriveFindingId(ruleId: string, stampedId: string): string; // `${ruleId}::${stampedId}`; the only place this format is built
+```
+`axeAdapter.ts`, `keyboardChecks.ts`, and `darkPatternChecks.ts` import it from `findingId.ts`; `analyze.ts` imports and re-exports it.
+
 **`src/engine/analyze.ts`**
 ```typescript
-export function deriveFindingId(ruleId: string, stampedId: string): string;
+export { deriveFindingId } from "./findingId"; // re-export only; defined in findingId.ts
+export interface AnalyzeOptions { runAxe?: typeof runAxeInAuditFrame; axeOptions?: RunAxeOptions; } // injectable audit-frame runner (jsdom tests pass a fake)
 export function dedupeFindings(findings: LocatedFinding[]): LocatedFinding[]; // by (ruleId, stampedId); idempotent
 export function orderFindings(findings: LocatedFinding[]): LocatedFinding[]; // by numeric stampedId (= document order), then ruleId
-export async function analyze(previewDoc: Document, stampedHtml: string, previewWidthPx: number): Promise<AuditResult>;
+export async function analyze(previewDoc: Document, stampedHtml: string, previewWidthPx: number, options?: AnalyzeOptions): Promise<AuditResult>;
+  // options.runAxe defaults to runAxeInAuditFrame; options.axeOptions is passed to it
   // runAxeInAuditFrame + keyboardChecks + darkPatternChecks, then dedupe + order + id assignment;
   // never rejects: it catches AuditFrameError, calls .toAuditError(), and returns { status: "error", error, partialFindings }
   // where partialFindings are the deduped, ordered keyboard and dark-pattern findings only
@@ -247,7 +255,7 @@ export function meterScore(findings: Finding[]): number; // integer in [0,100], 
 **`src/engine/ears.ts`**
 ```typescript
 export interface ExportOptions { documentName: string; }
-export function exportMarkdown(findings: Finding[], options: ExportOptions): string; // deterministic, one requirement block per distinct ruleId
+export function exportMarkdown(findings: readonly Finding[], options: ExportOptions): string; // plain Finding[] (callers pass located.map((l) => l.finding)); options.documentName carries the document name; deterministic, one requirement block per distinct ruleId
 export function fenceFor(evidence: string): string; // backtick fence longer than any run in evidence
 export function escapeMarkdown(text: string): string;
 ```
@@ -316,7 +324,7 @@ The spike was run against one sample document, so the selector-resolution result
 ## Stable ID and Dedupe Strategy
 
 - Element identity is the Stamped_ID (`data-pd-id`), which is stable because `stampIds` is deterministic for a given sanitized input. The display `selector` can differ between axe and the keyboard checks for the same element, so it is not used for identity.
-- `deriveFindingId(ruleId, stampedId)` combines the two with a fixed separator (e.g. `` `${ruleId}::${stampedId}` ``) so identical pairs always produce the identical ID, and scanning the same document twice yields identical IDs in identical order (Req 4.5).
+- `deriveFindingId(ruleId, stampedId)` lives in `src/engine/findingId.ts`, the only place the format is built, and `analyze.ts` re-exports it. It combines the two with the fixed separator `` `${ruleId}::${stampedId}` `` so identical pairs always produce the identical ID, and scanning the same document twice yields identical IDs in identical order (Req 4.5).
 - `dedupeFindings` groups by the pair `(ruleId, stampedId)` and keeps one Finding per group, so an axe-core finding and an equivalent keyboard-check finding on the same element collapse to one (Req 4.3-4.4). Property tests for dedupe generate `LocatedFinding` lists; P4 and P12 below apply to those.
 - `dedupeFindings` is idempotent: `dedupeFindings(dedupeFindings(x))` equals `dedupeFindings(x)` (Req 4.6, P4).
 - `orderFindings` sorts by the numeric Stamped_ID, which equals document order, then by `ruleId` as a tiebreaker (Req 4.7).
@@ -335,6 +343,7 @@ The spike was run against one sample document, so the selector-resolution result
 | Audit frame | message fails schema validation (missing fields, wrong types) | `AuditError { cause: "malformed-message" }` (Req 2.23) |
 | Audit frame | runner posts `axe-error`, or a `frame-error` message arrives | `AuditError { cause: "axe-error" }` or `"frame-error"`; frame removed (Req 2.23, 3.7) |
 | Audit frame | second result message after the first accepted one | Ignored; only the first accepted message is used (Req 2.21) |
+| Keyboard / dark-pattern checks | a check group throws (alone, or while axe also fails) | `AuditError { stage: "keyboard" or "dark-pattern" (the failed group; keyboard if both), cause: "frame-error" }`, `partialFindings` from the group that completed (never axe findings). Message: "The {keyboard\|dark-pattern\|keyboard and dark-pattern} checks could not finish on this HTML.{ The accessibility scan (axe) also failed.} Results may be incomplete. Try again." The specific axe cause is not kept in this rare case, because `AuditError` holds one cause |
 | Mapping | a returned `data-pd-id` resolves to no element in the preview | `AuditError { stage: "axe", cause: "malformed-message" }` with a message naming the unresolved ID; no success result |
 
 Every audit-frame outcome removes the frame and message listener in a `finally` block, so repeated scans never leave frames or listeners behind. A failed or timed-out scan never produces a `"success"` result (Req 3.7, 12.4).
@@ -343,7 +352,7 @@ UI states driven directly by `AuditResult`/loading flags: **loading** (Spirit Vi
 
 ## Security and Privacy Design
 
-- Sanitization order: DOMPurify first, then a defensive pass removing user-supplied `data-pd-id` and `data-phantom-*` attributes (so pasted HTML cannot forge PhantomDOM markers; `stampIds` then assigns every Stamped_ID and also removes any leftover `data-pd-id` first; Req 2.24), `script`, `on*` attributes, `base`, `iframe`/`object`/`embed`/plugins, every `meta[http-equiv]` element, `nonce` attributes, `javascript:`/`vbscript:`/non-image `data:` URLs, `target`/`formaction`/`formtarget` attributes, neutralized `form[action]`, external `http(s)`/`//` resource URLs, and CSS `@import`/external `url(...)` (Req 2.1-2.6). The function returns a new string; the input is never mutated (Req 2.7). DOMPurify's SANITIZE_DOM option is off so ids and names such as `close` or `location` survive; instead the sanitizer strips `name` from every `img` and `form` and calls DOM methods through the prototype (for example `Element.prototype.removeAttribute.call(el, ...)`), which protects the sanitizer and our own checks. Form controls keep their `name` and `id`, so a control named like a DOM member (such as `getAttribute`) still shadows it on its form; the sanitizer does not remove it, so every later reader or writer of pasted elements follows Req 4.9. Axe's internals can still throw on such a form, and the scan then ends as `AuditError(axe-error)`. This is a known limitation, documented in the README. The user-facing message says the axe scan failed, the other checks still ran, retrying will probably give the same result, and simplifying the markup may help.
+- Sanitization order: DOMPurify first, then a defensive pass removing user-supplied `data-pd-id` and `data-phantom-*` attributes (so pasted HTML cannot forge PhantomDOM markers; `stampIds` then assigns every Stamped_ID and also removes any leftover `data-pd-id` first; Req 2.24), `script`, `on*` attributes, `base`, `iframe`/`object`/`embed`/plugins, every `meta[http-equiv]` element, `nonce` attributes, `javascript:`/`vbscript:`/non-image `data:` URLs, `target`/`formaction`/`formtarget` attributes, neutralized `form[action]`, external `http(s)`/`//` resource URLs, and CSS `@import`/external `url(...)` (Req 2.1-2.6). The function returns a new string; the input is never mutated (Req 2.7). DOMPurify's SANITIZE_DOM option is off so ids and names such as `close` or `location` survive; instead the sanitizer strips `name` from every `img` and `form` and calls DOM methods through the prototype (for example `Element.prototype.removeAttribute.call(el, ...)`), which protects the sanitizer and our own checks. Form controls keep their `name` and `id`, so a control named like a DOM member (such as `getAttribute`) still shadows it on its form; the sanitizer does not remove it, so every later reader or writer of pasted elements follows Req 4.9. Axe's internals can still throw on such a form, and the scan then ends as `AuditError(axe-error)`. This is a known limitation, documented in the README. Only names that axe itself calls on elements (for example `getAttribute`, as `name` or `id`) trigger it. Common colliding names (`submit`, `action`, `method`, `target`, `elements`, `length`, `reset`, `children`, `name`, `id`, `title`) used as `name` or `id` on a form control did not break axe in headless Chrome 158 and Edge 159, with and without the sanitizer: the audit returned findings and no AuditError. Other method names were not individually tested against axe. Separately, in those browsers DOMPurify removes a whole `<form>` with its controls when a control is named `attributes`, `removeAttribute`, or another member its clobbering check tests. jsdom keeps that form because it does not implement named-property clobbering, so jsdom tests cannot show this behavior. The user-facing message says the axe scan failed, the other checks still ran, retrying will probably give the same result, and simplifying the markup may help.
 - Order of operations: `sanitize` (removes script, nonce attributes, meta http-equiv, handlers) → `stampIds` → build documents. The nonce'd scripts are added by `buildAuditSrcdoc` after sanitization, so no user-supplied script can carry the nonce, and a pasted `nonce` attribute is removed before stamping (Req 2.2, 13.9).
 - Preview document CSP (injected as a `<meta>` tag): `default-src 'none'; style-src 'unsafe-inline'; img-src data:;` (Req 2.11). Preview `sandbox="allow-same-origin"` only (Req 2.9).
 - Audit_Frame CSP: `default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'nonce-<N>';` (Req 2.17). `sandbox="allow-scripts"` only (Req 2.15). No `connect-src` is granted, so `default-src 'none'` blocks network (Req 12.9).
@@ -365,6 +374,8 @@ UI states driven directly by `AuditResult`/loading flags: **loading** (Spirit Vi
 
 **Stamping tests (unit)**: `stampIds` output is deterministic for the same input; ids are `1..n` in document order across every element; stamping already-stamped input yields the same output (idempotent); a user-supplied `data-pd-id` (including a duplicate or non-numeric value) is overwritten, so no two elements share an ID and none collides with user markup.
 
+**Analyze tests (jsdom)**: pass a fake audit-frame runner through the fourth argument, `analyze(doc, html, width, { runAxe: fake })`, so success, axe-failure, and check-group-failure results are tested without a real frame.
+
 **Audit protocol tests (unit, with a fake frame and message events)**: wrong `source` ignored; wrong nonce ignored; malformed message gives `malformed-message`; second result ignored; no message within the (shortened) timeout gives `timeout`; the frame and listener are removed in every outcome; an `axe-error` message gives an error result, never a success.
 
 **Mapping test**: for each sample, every `data-pd-id` returned by `mapAxeResultToFindings` input (from a recorded or browser-captured axe result) resolves to exactly one element in the stamped preview document (Req 13.10).
@@ -375,7 +386,7 @@ UI states driven directly by `AuditResult`/loading flags: **loading** (Spirit Vi
 
 **Cross-realm browser check**: the existing spike runner `scripts/axeIframeSpike/cdpRun.mjs` is reused (updated to exercise the production Audit_Frame path). It drives headless Chrome and Edge over the DevTools protocol. It is not Playwright. It records browser versions and whether the audit reports the expected rules with 0 nodes in the parent page; if it is not run, that is recorded as not run (Req 13.11, 14.10). `scripts/axeIframeSpike/README.md` is updated with the spike findings (Req 14.11).
 
-**Clobbering tests (Req 4.9)**: jsdom does not implement named-property clobbering, so tests with form controls named `getAttribute`, `hasAttribute`, `querySelectorAll`, `matches`, `children`, and `attributes` are regression tests only and not proof; proof comes from the live srcdoc iframe check in headless Chrome and Edge, reusing `scripts/axeIframeSpike/clobberProbe.html` and `.js`.
+**Clobbering tests (Req 4.9)**: jsdom does not implement named-property clobbering, so tests with form controls named `getAttribute`, `hasAttribute`, `querySelectorAll`, `matches`, `children`, and `attributes` are regression tests only and not proof; proof comes from the live srcdoc iframe check in headless Chrome and Edge. The sanitizer behaves differently there: DOMPurify removes the whole form when a control is named `attributes` or `removeAttribute`, but jsdom keeps it, so jsdom tests must not assert either outcome as proof. Reusing `scripts/axeIframeSpike/clobberProbe.html` and `.js`.
 
 **Browser/manual checks** (per `.kiro/steering/testing.md`): axe run against the real audit frame output for the preview document; overlay correctness after scroll/resize/repeated scans; click-to-scroll-and-highlight; keyboard-only path through the whole demo; `prefers-reduced-motion` disabling animation; self-audit of PhantomDOM's own UI with axe (Playwright only if installed; otherwise explicitly recorded as not run, per Req 11.12-11.14).
 

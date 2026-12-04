@@ -186,9 +186,10 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
 
 - [x] 10. Analyzer: orchestration, dedupe, stable IDs
   - [x] 10.1 Implement `src/engine/analyze.ts`
-    - Signature `analyze(previewDoc, stampedHtml, previewWidthPx)`: runs `runAxeInAuditFrame(stampedHtml, previewWidthPx)`, `runKeyboardChecks(previewDoc)`, and `runDarkPatternChecks(previewDoc)`, then merges, dedupes, orders, and assigns IDs; never rejects, every failure becomes `{ status: "error" }`
+    - Signature `analyze(previewDoc, stampedHtml, previewWidthPx, options?)`, where the optional fourth argument is `{ runAxe?: typeof runAxeInAuditFrame; axeOptions?: RunAxeOptions }` (injectable audit-frame runner; jsdom tests pass a fake): runs `runAxeInAuditFrame(stampedHtml, previewWidthPx)`, `runKeyboardChecks(previewDoc)`, and `runDarkPatternChecks(previewDoc)`, then merges, dedupes, orders, and assigns IDs; never rejects, every failure becomes `{ status: "error" }`
     - When the audit frame fails, catch `AuditFrameError` and call `toAuditError()`; `analyze` still runs `runKeyboardChecks` and `runDarkPatternChecks` and returns `{ status: "error", error, partialFindings }`, where `partialFindings` holds only deduped, ordered keyboard and dark-pattern findings. Never fabricate axe findings and never return a success status
-    - `deriveFindingId(ruleId, stampedId)`, `dedupeFindings` (by `(ruleId, data-pd-id)`, idempotent), `orderFindings` (numeric `data-pd-id` which is document order, then `ruleId`)
+    - `AuditError.stage` also includes `"keyboard"` and `"dark-pattern"`. If a check group throws (alone, or while axe also fails), return that stage (keyboard if both) with cause `frame-error`, `partialFindings` from the group that completed (never axe findings), and the message "The {keyboard|dark-pattern|keyboard and dark-pattern} checks could not finish on this HTML.{ The accessibility scan (axe) also failed.} Results may be incomplete. Try again." (exact template from `analyze.ts`)
+    - `deriveFindingId(ruleId, stampedId)` lives in `src/engine/findingId.ts` and is re-exported by `analyze.ts`; `axeAdapter.ts`, `keyboardChecks.ts`, and `darkPatternChecks.ts` import it from `findingId.ts`. `dedupeFindings` (by `(ruleId, data-pd-id)`, idempotent), `orderFindings` (numeric `data-pd-id` which is document order, then `ruleId`)
     - Collapse keyboard-check Findings that duplicate an equivalent axe Finding on the same element
     - _Requirements: 3.7, 4.3, 4.4, 4.5, 4.6, 4.7, 12.4_
   - [x] 10.2 Write property test for dedupe idempotence
@@ -209,7 +210,7 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
 
 - [x] 11. Requirements exporter
   - [x] 11.1 Implement `src/engine/ears.ts`
-    - `exportMarkdown`, `fenceFor`, `escapeMarkdown`; document name, total and per-category counts, one EARS-style requirement per distinct `ruleId` with affected-element count and rule reference, fenced evidence, review-request wording with the exact disclaimer for Mimic rules, limitations note, no timestamps, empty-findings text
+    - `exportMarkdown(findings: readonly Finding[], options: ExportOptions)` takes plain Findings (callers pass `located.map((l) => l.finding)`); `options` carries the document name. Also `fenceFor`, `escapeMarkdown`; document name, total and per-category counts, one EARS-style requirement per distinct `ruleId` with affected-element count and rule reference, fenced evidence, review-request wording with the exact disclaimer for Mimic rules, limitations note, no timestamps, empty-findings text
     - _Requirements: 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11_
   - [x] 11.2 Write property test for export determinism
     - **Property 3: Export is deterministic with one requirement per distinct rule ID**
@@ -230,9 +231,13 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
 - [ ] 13. Samples
   - [ ] 13.1 Write the three fictional sample HTML files in `src/samples/`
     - `grimmart-checkout.html`, `moonlit-signup.html`, `lantern-books.html` plus an `index.ts` exporting them (default Grimmart Checkout); contents per Requirements 1.9 to 1.11; no scripts, no real brands, self-contained CSS only
+    - ACCEPTANCE RULE: every built-in sample must complete a real axe audit without an `AuditError`, verified in headless Chrome and Edge over the DevTools protocol (not Playwright) by running the production path (`prepareDocument`, a live srcdoc preview, `runAxeInAuditFrame`/`analyze`) per sample and per browser. Record browser versions and the rule IDs found per sample. If the check cannot be run, record it as "not run", never as passed
+    - Samples must not contain form controls whose `name` or `id` equals a DOM method that axe calls (such as `getAttribute`)
+    - Grimmart Checkout must still produce the intended accessibility findings (`image-alt`, `label`, `color-contrast`, `button-name` where applicable) and the three dark-pattern findings
     - _Requirements: 1.1, 1.8, 1.9, 1.10, 1.11_
   - [ ] 13.2 Write unit tests for samples
     - Exactly three samples; no `script` elements; Grimmart yields at least one Finding per heuristic; Lantern yields zero dark-pattern Findings and zero keyboard-check Findings; Moonlit has a positive `tabindex`
+    - Test the acceptance rule from 13.1 as far as jsdom allows: no sample has a form control whose `name` or `id` equals a DOM method axe calls (such as `getAttribute`), and Grimmart's expected axe rule IDs and three dark-pattern findings are present in the recorded results. The real-browser audit per sample and browser is run and recorded in task 20; if not run, it is recorded as "not run"
     - _Requirements: 1.8, 5.9, 5.10, 1.10, 1.11_
 
 - [ ] 14. UI shell, sample selection, and paste dialog
@@ -344,6 +349,7 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
   - [ ] 22.1 Write `README.md`
     - One-line pitch, screenshot placeholders, problem and checks, install/run/test/build commands, architecture and data flow including the isolated preview and the hidden Audit_Frame, limitations, axe-core and DOMPurify credits and licenses, project license, "Built with Kiro" section linking `.kiro/` and `docs/KIRO_USAGE.md`, and a list of unverified items
     - Known limitations: (1) a pasted form whose controls are named (by `name` or `id`) like DOM methods such as `getAttribute` makes axe throw inside the audit frame; the scan ends as an axe-error notice, the keyboard and dark-pattern checks still run, retrying will probably not help, simplify the markup; verified in headless Chrome 158 and Edge 159 only. (2) Sanitizer behaviors: the sanitized document always starts with a doctype, `<meta charset>` is dropped, a disallowed `<a href>` becomes `#`, DOMPurify removes forms whose controls shadow `attributes`, `removeAttribute`, or similar members entirely, and elements inside `<template>` are not stamped
+    - Also: (a) in real browsers (headless Chrome 158 and Edge 159) DOMPurify removes a whole form, including its controls, when a control is named `attributes`, `removeAttribute`, or similar members its clobbering check tests, while jsdom keeps the form; (b) common colliding names (`submit`, `action`, `method`, `target`, `elements`, `length`, `reset`, `children`, `name`, `id`, `title`) used as `name` or `id` on a form control did not break axe in headless Chrome 158 and Edge 159, with and without the sanitizer; only names axe itself calls (for example `getAttribute`) do, and other method names were not individually tested
     - _Requirements: 14.6, 12.6, 12.8_
   - [ ] 22.2 Write `docs/KIRO_USAGE.md`
     - Only Kiro features actually used; hook status per task 4; test and build results as actually run; browser check results per task 20.2; self-audit results per task 21.2; a "PBT counterexamples" section (state "none found" only if true)
