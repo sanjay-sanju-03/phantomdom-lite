@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>axe-in-sandboxed-iframe spike v2 (throwaway)</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 1rem; }
+      iframe { border: 1px solid #888; }
+      pre { background: #eee; padding: 0.5rem; overflow: auto; max-height: 28rem; }
+    </style>
+  </head>
+  <body>
+    <h1>axe-in-sandboxed-iframe spike v2</h1>
+    <p>Throwaway spike. Runs three audit options and prints where each matched element lives.</p>
+    <p id="status" role="status">Status: starting...</p>
+    <div id="frames"></div>
+    <h2>Summary (plain text)</h2>
+    <pre id="text"></pre>
+    <h2>Result JSON (copy this block)</h2>
+    <pre id="json"></pre>
+    <script type="module" src="./spike.js"></script>
+  </body>
+</html>

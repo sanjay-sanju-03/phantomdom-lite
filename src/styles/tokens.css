@@ -1,0 +1,33 @@
+:root {
+  /* Surfaces */
+  --color-bg: #09090b;
+  --color-surface-1: #111114;
+  --color-surface-2: #18181c;
+  --color-border: #2a2a31;
+
+  /* Text */
+  --color-text: #f4f4f5;
+  --color-text-muted: #a1a1aa;
+
+  /* Categories */
+  --color-poltergeist: #a78bfa;
+  --color-banshee: #22d3ee;
+  --color-mimic: #fb7185;
+
+  /* Status */
+  --color-warning: #f59e0b;
+  --color-success: #34d399;
+  --color-focus: #fde047;
+
+  /* Typography */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Motion (maximum 400 ms) */
+  --motion-fast: 150ms;
+  --motion-base: 250ms;
+  --motion-max: 400ms;
+
+  /* Focus */
+  --focus-width: 3px;
+}
