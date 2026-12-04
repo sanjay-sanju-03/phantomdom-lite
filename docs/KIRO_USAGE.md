@@ -24,7 +24,7 @@
 ### Known limitation: axe throws on forms whose controls shadow DOM members (B2)
 - A pasted form with a control named (by `name` or by `id`) like a DOM method, for example `getAttribute`, survives sanitizing and makes axe throw inside the audit frame: `TypeError: e.getAttribute is not a function`. The scan ends as `AuditError` with cause `axe-error`; it does not hang and never returns a success.
 - Checked in headless Chrome 158 and Edge 159 with `<form><input id="getAttribute"><button>Go</button></form>` and `<form><input name="getAttribute" id="a"><label for="a">x</label></form>`: both ended as `axe-error` in both browsers.
-- Decision: accept the limitation (not working around it). The `axe-error` message now says that the axe scan failed, that the other checks still ran, that retrying will probably give the same result, and that simplifying the markup may help. The design now requires `analyze` to return the keyboard and dark-pattern findings together with the error (`partialFindings`); that is specified but not implemented yet (task 10). The limitation is to be documented in the README.
+- Decision: accept the limitation (not working around it). The `axe-error` message now says that the axe scan failed, that the other checks still ran, that retrying will probably give the same result, and that simplifying the markup may help. `analyze` returns the keyboard and dark-pattern findings together with the error (`partialFindings`), implemented in task 10. The limitation is documented in the README.
 
 ### Property test finding (see "PBT counterexamples" above)
 - Property 8 found that `impact: ""` and other unrecognized impact strings were not mapped to `minor`. Fixed in `src/engine/axeAdapter.ts`.
@@ -46,8 +46,8 @@
 ## Not done or not verified yet
 - The Kiro hook (task 4) has not been created and has not been verified.
 - Playwright is not installed and was not used; browser checks so far used headless Chrome 158 and Edge 159 over the DevTools protocol and were not run in the user's own browser window.
-- CSP enforcement in the audit frame has not been shown by a probe yet (planned in task 20).
-- The overlay, the findings ledger, the meter and the export button are not implemented yet. The app shell, the sample selector, the paste dialog, the Spirit Vision switch (state only, no scan is connected) and the preview frame exist. A headless Chrome 158 smoke test of the built UI passed (see "UI smoke test and CSP probe" below); the UI has not been checked in Edge or in a headed browser. The audit frame is not yet imported by the UI, so axe-core is not yet in the built bundle.
+- CSP enforcement was measured for the preview frame only (see the CSP probe below). The audit frame's own CSP was not probed in a browser.
+- The overlay, findings ledger, Haunt Meter, scan wiring and export button are implemented (tasks 16 to 18). The built UI was checked in headless Chrome 158 and Edge 159 only, not in a headed browser, and not with a manual keyboard-only pass. No axe self-audit of PhantomDOM's own UI has been run yet (task 21).
 - The optional property tests P9, P10, P11, P12, P13, P14, P15, P16, P17, P18 and P19 were not written. Properties P1 to P8 were run.
 - A commit named "Add npm test hook for src/engine" exists in the history (8334f39), but it contains only a change to `src/engine/darkPatternChecks.ts` and no hook file. No hook file exists under `.kiro/`, and no hook run has been observed, so the hook is not verified.
 - Real-browser checks of the engine checks ran only in headless Chrome 158 and Edge 159, with one input per case; they are not a substitute for the live-preview check planned in task 20.
@@ -124,4 +124,36 @@ Measured with `scripts/axeIframeSpike/uiSmoke.mjs` against `vite preview` of the
 - Build: one JS file (988,272 bytes) and one CSS file (11,979 bytes), no extra chunks. The only `import(` match in the JS is the `@import(` string inside the CSS sanitizer regex. Every `http(s)://` string is an XML namespace (w3.org), a license or documentation link (mozilla.org MPL, dequeuniversity.com, github.com dequelabs and core-js) or React's error URL.
 - Screenshots with overlay on and finding 1 selected: `%TEMP%\ui7-chrome-1280.png`, `%TEMP%\ui7-chrome-600.png` (Chrome), `%TEMP%\ui7-edge-1280.png`, `%TEMP%\ui7-edge-600.png` (Edge).
 - Probe cleanup: the first Edge run left one `spike-profile-` directory because Edge still held files 500 ms after being killed. The runners now retry the deletion for up to 5 s. A rerun left 0 directories.
-- Observation: the Export button sits below all finding cards, so it is far down the page for Grimmart.
+- Observation at that time: the Export button sat below all finding cards. It was later moved next to the Haunt Meter (see the next section).
+
+### Export button moved, deploy config (tasks 18 rework and 23)
+- The Export button now renders in the findings header next to the Haunt Meter (DOM order: title, meter, export button, filters, cards) in every ledger state. A new test checks that order. The full suite passed. Not measured: that the button is visible without scrolling on Grimmart at 1280x900, and that the header wraps without horizontal scroll at 600 px. Those need a browser run, which was skipped because free disk space was 1061 MB, under the 1.5 GB limit set for browser and clean-install runs.
+- One existing test, `tests/ui/preview.test.tsx` ("shows an alert with Try again after the timeout ..."), failed once in a full run with `Error: no iframe` and passed on rerun alone and in the next full run. It does not touch the ledger or export button. The cause is not shown; it looks like a timing flake under load.
+- `vercel.json` and `engines.node` were added. The clean-install check (`npm ci` and `npm run build` on npm 10 and npm 11) was not run for the same disk reason. See the README "Deploy" section.
+
+## Models and modes (as configured by the user)
+- Spec and build work: Claude Sonnet 5.5, Medium effort, as configured by the user. The agent can see the model name in its session; it cannot see the effort setting.
+- Documentation: the user planned Haiku with Low effort. The task 22 documents in the commit that added this section were written in a session that reported Sonnet 5.5, so Haiku is not claimed for them.
+- Delegation: spec documents were written by the requirements-first workflow sub-agent; each implementation task was run by a task-execution sub-agent, one sub-task at a time, with status updates through the task tools.
+
+## Specs and steering used
+- Steering files in `.kiro/steering/`: product, tech, design, testing.
+- Spec in `.kiro/specs/phantomdom/`: `requirements.md`, `design.md`, `tasks.md`. The spec was changed several times after real-browser results (audit frame instead of in-realm axe, prototype-call rule, Haunt Meter wording, empty-state wording, conditional retry).
+
+## Defects found, and by what
+- By property tests: Property 8 counterexample `[[""]]` (empty impact string not mapped to `minor`). Logged under "PBT counterexamples". P1 to P7 found no counterexample at seed 20261204.
+- By unit tests: DOMPurify `SANITIZE_DOM` dropping ids such as `close`; `phantom-role-not-focusable` flagging `<input type="hidden">`; U+2028/U+2029 inside exported fenced blocks; `clearOverlay` removing the style marker attribute before the style element, which left a `<style>` behind (found by the overlay tests).
+- By real-browser probes (headless Chrome and Edge over the DevTools protocol): axe auditing the parent page instead of the preview (cross-realm `instanceof`); in-realm axe failing under the sandbox and CSP; the duplicated label text and the missing "newsletters" term in the dark-pattern check; axe throwing on controls named like DOM methods; DOMPurify removing forms with controls named `attributes` in real browsers only; a 404 for `/favicon.ico`.
+- By process failures: git root was the C: drive (near miss); a vitest worker out-of-memory crash; leaked headless browser processes and about 2 GB of leaked profile directories that filled the disk.
+- A single full-suite flake in `tests/ui/preview.test.tsx` (cause not shown).
+- Not covered: PhantomDOM's own UI has not been axe-audited (task 21), and the optional properties P9 to P19 were not written.
+
+## Agent hook status
+Agent hook: not verified. There is no file under `.kiro/hooks/`. Commit 8334f39 is named "Add npm test hook for src/engine" but contains only a source change. No hook run has been observed.
+
+## What I would do differently
+- Probe real browsers before writing the audit design; the cross-realm and sandbox problems were found late and cost several spec rewrites.
+- Check `git rev-parse --show-toplevel` and free disk space from the first session.
+- Make the probe runners delete their profile directories from the start.
+- Keep jsdom-only checks clearly separate from real-browser claims in the tests and docs.
+- Move the Export button next to the meter at first build instead of after review.

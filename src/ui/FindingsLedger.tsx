@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { orderFindings } from "../engine/analyze";
 import type { AuditError, Category, LocatedFinding, Severity } from "../engine/types";
 import "../styles/findingsLedger.css";
@@ -35,6 +35,8 @@ export interface FindingsLedgerProps {
   selectedId: string | null;
   onSelect: (findingId: string) => void;
   onRetry: () => void;
+  /** Rendered in the header area: beside the meter on success, directly under the title otherwise. */
+  headerActions?: ReactNode;
 }
 
 const CATEGORIES: readonly { value: Category; label: string }[] = [
@@ -137,12 +139,15 @@ function FindingsList({ located, selectedId, onSelect }: ListProps) {
   );
 }
 
-export function FindingsLedger({ state, selectedId, onSelect, onRetry }: FindingsLedgerProps) {
+export function FindingsLedger({ state, selectedId, onSelect, onRetry, headerActions }: FindingsLedgerProps) {
+  const actions = headerActions ? <div className="findings-ledger__actions">{headerActions}</div> : null;
   return (
     <section className="findings-ledger" aria-labelledby="findings-ledger-title">
       <h2 id="findings-ledger-title" className="findings-ledger__title">
         Findings
       </h2>
+      {state.status === "idle" ? actions : null}
+      {state.status === "scanning" ? actions : null}
       {state.status === "idle" ? <p className="findings-ledger__message">{IDLE_PROMPT}</p> : null}
       {state.status === "scanning" ? (
         <p role="status" className="findings-ledger__message">
@@ -151,7 +156,10 @@ export function FindingsLedger({ state, selectedId, onSelect, onRetry }: Finding
       ) : null}
       {state.status === "success" ? (
         <>
-          <MeterDisplay findings={state.findings.map((l) => l.finding)} />
+          <div className="findings-ledger__header">
+            <MeterDisplay findings={state.findings.map((l) => l.finding)} />
+            {actions}
+          </div>
           {state.findings.length === 0 ? (
             <div className="findings-ledger__empty">
               <p className="findings-ledger__message">{EMPTY_PRIMARY}</p>
@@ -166,6 +174,7 @@ export function FindingsLedger({ state, selectedId, onSelect, onRetry }: Finding
       {state.status === "error" ? (
         <>
           <MeterDisplay findings={[]} hidden />
+          {actions}
           <div role="alert" className="findings-ledger__error">
             <p className="findings-ledger__error-text">The accessibility scan could not run. {state.error.message}</p>
             {canRetry(state) ? (

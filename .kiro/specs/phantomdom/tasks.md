@@ -353,7 +353,7 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
     - _Requirements: 11.12, 11.13, 11.14_
 
 - [ ] 22. Documentation
-  - [ ] 22.1 Write `README.md`
+  - [x] 22.1 Write `README.md`
     - One-line pitch, screenshot placeholders, problem and checks, install/run/test/build commands, architecture and data flow including the isolated preview and the hidden Audit_Frame, limitations, axe-core and DOMPurify credits and licenses, project license, "Built with Kiro" section linking `.kiro/` and `docs/KIRO_USAGE.md`, and a list of unverified items
     - Known limitations: (1) a pasted form whose controls are named (by `name` or `id`) like DOM methods such as `getAttribute` makes axe throw inside the audit frame; the scan ends as an axe-error notice, the keyboard and dark-pattern checks still run, retrying will probably not help, simplify the markup; verified in headless Chrome 158 and Edge 159 only. (2) Sanitizer behaviors: the sanitized document always starts with a doctype, `<meta charset>` is dropped, a disallowed `<a href>` becomes `#`, DOMPurify removes forms whose controls shadow `attributes`, `removeAttribute`, or similar members entirely, and elements inside `<template>` are not stamped
     - Also: (a) in real browsers (headless Chrome 158 and Edge 159) DOMPurify removes a whole form, including its controls, when a control is named `attributes`, `removeAttribute`, or similar members its clobbering check tests, while jsdom keeps the form; (b) common colliding names (`submit`, `action`, `method`, `target`, `elements`, `length`, `reset`, `children`, `name`, `id`, `title`) used as `name` or `id` on a form control did not break axe in headless Chrome 158 and Edge 159, with and without the sanitizer; only names axe itself calls (for example `getAttribute`) do, and other method names were not individually tested
@@ -361,7 +361,7 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
   - [ ] 22.2 Write `docs/KIRO_USAGE.md`
     - Only Kiro features actually used; hook status per task 4; test and build results as actually run; browser check results per task 20.2; self-audit results per task 21.2; a "PBT counterexamples" section (state "none found" only if true)
     - _Requirements: 13.7, 14.3, 14.4, 14.5_
-  - [ ] 22.3 Write up the axe-in-iframe spike findings
+  - [x] 22.3 Write up the axe-in-iframe spike findings
     - Update `scripts/axeIframeSpike/README.md` with the findings
     - Add a section to `docs/KIRO_USAGE.md` (after 22.2 has created it) logging the full finding: the cross-realm cause, which is axe-core's `_isContextProp` doing `instanceof window.Node` so a Document from another realm fails the check and axe falls back to the global (parent) document, and `axe.run(doc, {elementRef:true})` throws `TypeError: axe.run arguments are invalid`; option 2 evidence, which is `EvalError` under CSP `default-src 'none'`, script injection blocked by the no-scripts sandbox, and timers stalling without `allow-scripts` so `axe.run` hangs; option 3 success in headless Chrome 158 and Edge 159 (`image-alt`, `label`, `color-contrast`, control `button-name`, 0 nodes located in the parent page)
     - State what was not verified: the user's own browser window, Playwright, other browsers, and documents other than the one spike sample

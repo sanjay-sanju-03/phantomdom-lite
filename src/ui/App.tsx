@@ -325,6 +325,9 @@ export function App({ analyzeFn = analyze }: AppProps = {}) {
             {spiritOn ? null : <p className="instruction">{SPIRIT_OFF_INSTRUCTION}</p>}
             <FindingsLedger
               state={ledgerState}
+              headerActions={
+                <ExportButton state={ledgerState} spiritOn={spiritOn} documentName={document?.name ?? "No document"} />
+              }
               selectedId={selectedId}
               onSelect={setSelectedId}
               onRetry={() => {
@@ -332,11 +335,7 @@ export function App({ analyzeFn = analyze }: AppProps = {}) {
                 setRetryTick((n) => n + 1);
               }}
             />
-            <ExportButton
-              state={ledgerState}
-              spiritOn={spiritOn}
-              documentName={document?.name ?? "No document"}
-            />
+
             <OverlayBoundary key={`${retryTick}-${document?.revision ?? 0}-${spiritOn}`} onError={() => setOverlayFailed(true)}>
               <OverlayController
                 handle={previewHandle}

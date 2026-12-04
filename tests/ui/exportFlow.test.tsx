@@ -431,3 +431,46 @@ describe("local-only behavior and controls", () => {
     expectCleanWording();
   });
 });
+
+describe("export button placement", () => {
+  const follows = (a: Node, b: Node): boolean => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it("sits after the title and meter, before the filters and first card on success, and is present in idle, scanning and error", async () => {
+    const d = deferred();
+    const error: AuditError = { stage: "axe", cause: "axe-error", message: "Axe could not scan this page." };
+    const analyzeFn = vi
+      .fn<AnalyzeFn>()
+      .mockReturnValueOnce(d.promise)
+      .mockImplementationOnce(async (doc) => ({ status: "error", error, partialFindings: build(doc, THREE) }));
+    await mount(analyzeFn);
+
+    // idle
+    expect(exportButton()).toBeTruthy();
+    const title = document.getElementById("findings-ledger-title") as HTMLElement;
+    expect(follows(title, exportButton())).toBe(true);
+
+    // scanning
+    await toggleSpirit();
+    expect(exportButton()).toBeTruthy();
+    await act(async () => {
+      d.resolve({ status: "success", findings: build(document.querySelectorAll("iframe")[0].contentDocument as Document, THREE) });
+    });
+
+    // success
+    const button = exportButton();
+    const meter = screen.getByRole("heading", { name: "Haunt Meter" });
+    const filters = screen.getByText("Filter by category");
+    const firstCard = document.querySelector(".finding-card__title") as HTMLElement;
+    expect(follows(title, meter)).toBe(true);
+    expect(follows(meter, button)).toBe(true);
+    expect(follows(button, filters)).toBe(true);
+    expect(follows(button, firstCard)).toBe(true);
+
+    // error
+    await toggleSpirit();
+    await toggleSpirit();
+    expect(exportButton()).toBeTruthy();
+    expect(follows(title, exportButton())).toBe(true);
+    expectDisabledWith(EXPORT_REASON_ERROR);
+  });
+});
