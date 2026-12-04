@@ -7,6 +7,7 @@ export default defineConfig({
     environment: "jsdom",
     css: { include: [/tokens\.css/] },
     include: ["tests/**/*.test.{ts,tsx}"],
+    maxWorkers: 2,
   },
 });
 
