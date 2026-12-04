@@ -23,6 +23,7 @@ const EXPLANATION_PREFIX = "Possible pattern: heuristic, verify manually.";
 export const MARKETING_TERMS: readonly string[] = [
   "marketing",
   "newsletter",
+  "newsletters",
   "offers",
   "promotions",
   "promotional",
@@ -247,16 +248,24 @@ function mimicFinding(
 /** Label text for a checkbox: label[for], wrapping label, aria-label; otherwise the next text or inline element. */
 function labelTextFor(checkbox: Element, labels: readonly Element[]): string {
   const parts: string[] = [];
+  // A label found through label[for] and as the wrapping label is the same node: its text counts once (identity, ===).
+  const seenLabels: Element[] = [];
   const id = attr(checkbox, "id");
   if (id !== null && id !== "") {
     for (const label of labels) {
-      if (attr(label, "for") === id) parts.push(visibleText(label));
+      if (attr(label, "for") === id && !seenLabels.includes(label)) {
+        seenLabels.push(label);
+        parts.push(visibleText(label));
+      }
     }
   }
   let ancestor = dom.parentNode(checkbox);
   while (ancestor !== null) {
     if (isElement(ancestor) && tagOf(ancestor) === "label") {
-      parts.push(visibleText(ancestor));
+      if (!seenLabels.includes(ancestor)) {
+        seenLabels.push(ancestor);
+        parts.push(visibleText(ancestor));
+      }
       break;
     }
     ancestor = dom.parentNode(ancestor);
