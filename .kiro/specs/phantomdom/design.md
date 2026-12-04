@@ -73,11 +73,11 @@ flowchart TB
    2. `buildAuditSrcdoc` builds the audit document from the same stamped HTML, the nonce CSP, and the raw axe-core source;
    3. create the off-screen Audit_Frame (`sandbox="allow-scripts"`), width equal to the preview;
    4. the frame's runner calls `axe.run(document)` in its own realm and `postMessage`s one result (or error) message to the parent;
-   5. the parent validates `event.source === auditFrame.contentWindow` and the nonce, accepts exactly one message, or ends with a timeout after 15 s;
+   5. the parent ignores every message whose `event.source` is not the frame's `contentWindow` or whose nonce differs from the scan's nonce, validates the first remaining message, and uses only that one. If no valid message arrives, the scan ends with `timeout` after 15 s;
    6. the frame is removed in a `finally` block on success, error, and timeout.
    `analyze` then runs `keyboardChecks.run(previewDocument)` and `darkPatternChecks.run(previewDocument)` in the parent, merges, dedupes by `(ruleId, stampedId)`, orders, and assigns stable IDs, returning an `AuditResult`.
 5. On success, the parent writes the Overlay into the preview document via `overlay.applyOverlay(previewDocument, findings)` (elements located by `[data-pd-id="..."]`) and renders the `Findings_Ledger` and `Meter` from the same list.
-6. On any failure (sanitizer throw, frame load failure, audit-frame timeout, bad source, bad nonce, malformed message, axe error), the parent shows a recoverable error state and never renders a successful result for that step (Req 2.13-2.14, 2.22-2.23, 3.7, 12.4).
+6. On any failure (sanitizer throw, frame load failure, audit-frame timeout, malformed message, axe error; wrong-source and wrong-nonce messages are ignored and surface only as a timeout), the parent shows a recoverable error state and never renders a successful result for that step (Req 2.13-2.14, 2.22-2.23, 3.7, 12.4).
 7. User selects a Finding card. The parent calls `overlay.selectFinding(previewDocument, index)`, which removes `data-phantom-selected` from the prior element, adds it to the new target, and calls `scrollIntoView` (Req 7.2-7.3).
 8. User clicks "Export Kiro requirements". The parent calls `ears.exportMarkdown(findings, docName)` and triggers a download of `phantomdom-requirements.md` (Req 9.1-9.2).
 
@@ -112,13 +112,13 @@ export interface LocatedFinding {
 }
 
 export type AuditErrorCause =
-  | "timeout"             // no result message within 15 s
-  | "bad-source"          // message event.source !== auditFrame.contentWindow
-  | "bad-nonce"           // message nonce differs from the current scan's nonce
+  | "timeout"             // no accepted result within 15 s (also how a frame that never loads, or whose messages were all ignored, ends)
+  | "bad-source"          // never produced by runAxeInAuditFrame: messages from another source are ignored, not rejected
+  | "bad-nonce"           // returned only by validateAuditMessage; runAxeInAuditFrame ignores wrong-nonce messages before validation
   | "malformed-message"   // schema validation failed
   | "axe-error"           // runner reported an axe-core error
   | "frame-error"         // frame reported a script error or never booted
-  | "frame-load"          // preview or audit frame failed to load
+  | "frame-load"          // only when the audit frame's contentWindow is null right after it is inserted
   | "sanitize";
 
 export interface AuditError {
@@ -129,7 +129,8 @@ export interface AuditError {
 
 export type AuditResult =
   | { status: "success"; findings: LocatedFinding[] }
-  | { status: "error"; error: AuditError };
+  | { status: "error"; error: AuditError; partialFindings: LocatedFinding[] };
+// partialFindings holds only keyboard-check and dark-pattern findings (never axe findings); [] when none ran or none were found.
 
 // One axe violation node as returned by the Audit_Frame runner.
 export interface RawAxeNodeResult {
@@ -200,7 +201,9 @@ export async function runAxeInAuditFrame(
   options?: { timeoutMs?: number },   // default 15000
 ): Promise<RawAxeNodeResult[]>;
   // creates the off-screen frame, accepts exactly one message with event.source === frame.contentWindow
-  // and matching nonce, removes the frame in finally; rejects with an AuditError on any failure
+  // and matching nonce, removes the frame in finally. Resolves with RawAxeNodeResult[] (analyze applies
+  // mapAxeResultToFindings). Rejects with AuditFrameError on any failure: an Error subclass with `cause`, `stage`,
+  // a recoverable plain-language `message`, and toAuditError() returning the plain AuditError data shape
 ```
 Source import: `import axeSource from "axe-core/axe.min.js?raw"` (Vite raw string). No network request is made to obtain it.
 
@@ -231,7 +234,8 @@ export function dedupeFindings(findings: LocatedFinding[]): LocatedFinding[]; //
 export function orderFindings(findings: LocatedFinding[]): LocatedFinding[]; // by numeric stampedId (= document order), then ruleId
 export async function analyze(previewDoc: Document, stampedHtml: string, previewWidthPx: number): Promise<AuditResult>;
   // runAxeInAuditFrame + keyboardChecks + darkPatternChecks, then dedupe + order + id assignment;
-  // never rejects: every failure becomes { status: "error" }
+  // never rejects: it catches AuditFrameError, calls .toAuditError(), and returns { status: "error", error, partialFindings }
+  // where partialFindings are the deduped, ordered keyboard and dark-pattern findings only
 ```
 Because stamp IDs are assigned in document order, ordering by stamped ID replaces the earlier `compareDocumentPosition` approach and needs no DOM access.
 
@@ -288,13 +292,13 @@ The spike was run against one sample document, so the selector-resolution result
 - **Same input in both frames.** Both receive the output of `prepareDocument`, so `data-pd-id` values match one to one (Req 2.19).
 - **Runner.** Inside the Audit_Frame, the nonce'd runner calls `axe.run(document)` in the frame's own realm, where `instanceof` works. For each violation node it posts `{ stampedId, ruleId, impact, help, target, failureSummary, htmlSnippet }`. `stampedId` is read from the node's `data-pd-id` attribute. The axe `target` selector is passed along for display only (Req 2.20).
 - **Parent protocol.** The parent listens for `message` events on `window` and, for each event:
-  1. rejects it unless `event.source === auditFrame.contentWindow` (cause `bad-source`);
-  2. rejects it unless `data.nonce` equals the current scan's nonce (`bad-nonce`);
-  3. validates the schema with `validateAuditMessage` (`malformed-message`);
-  4. accepts at most one `axe-result` or `axe-error` message per scan and ignores later messages;
-  5. ends the scan with `timeout` after 15 s without an accepted result.
+  1. ignores it (no rejection, no error) unless `event.source === auditFrame.contentWindow`;
+  2. ignores it unless `data.nonce` equals the current scan's nonce;
+  3. validates the first remaining message with `validateAuditMessage` (`malformed-message` on a schema failure; `bad-nonce` is returned only by that function);
+  4. uses only that first message and removes the listener, so later messages are ignored;
+  5. ends the scan with `timeout` after 15 s without an accepted result. A frame that never loads also ends as `timeout`; `frame-load` is raised only when `contentWindow` is null right after insertion.
   `event.origin` is the string `"null"` for an opaque-origin sandboxed frame, so origin cannot be checked. Source identity and the nonce are the checks (Req 2.21-2.22). A `finally` block removes the frame and the listener on success, error, and timeout.
-- **Failure handling.** Any failure resolves `analyze` to `{ status: "error", error: { stage: "axe", cause, message } }`. No partial or fabricated success result is returned (Req 2.23, 3.7, 12.4).
+- **Failure handling.** `runAxeInAuditFrame` rejects with an `AuditFrameError`; `analyze` catches it and calls `.toAuditError()`. On any audit-frame failure `analyze` still runs the keyboard and dark-pattern checks and resolves to `{ status: "error", error, partialFindings }`, where `partialFindings` contains only those findings. The result is never a successful one and never contains fabricated axe findings, so Req 3.7 (an error result, not a success) holds. Req 12.4's "recoverable error" is the ledger notice plus retry (Req 2.23, 3.7, 12.4).
 - **Isolation of modules.** `keyboardChecks` and `darkPatternChecks` take the preview `Document` and return `LocatedFinding[]`. They do not import React. `axeAdapter` owns the frame lifecycle and mapping. Pure pieces (`stampIds`, `buildAuditSrcdoc`, `validateAuditMessage`, `mapAxeResultToFindings`) are unit-testable with a JSDOM-built `Document` or plain strings.
 
 ## Overlay Approach
@@ -324,10 +328,10 @@ The spike was run against one sample document, so the selector-resolution result
 | Input validation | empty/whitespace-only paste | `InputValidationError { kind: "empty" }`; previous document kept displayed (Req 1.6) |
 | Input validation | paste exceeds 204,800 bytes UTF-8 | `InputValidationError { kind: "too-large", sizeBytes, limitBytes }`; previous document kept displayed (Req 1.7) |
 | Sanitize | DOMPurify or defensive pass throws | `AuditError { stage: "sanitize" }`; error UI with retry; previous document kept displayed (Req 2.13) |
-| Frame load | preview `load` never fires / `contentDocument` null | `AuditError { stage: "frame-load", cause: "frame-load" }`; error UI with retry; no Findings shown (Req 2.14) |
-| Audit frame | no accepted message within 15 s | `AuditError { stage: "axe", cause: "timeout" }`; frame removed; retry offered (Req 2.22-2.23) |
-| Audit frame | message `event.source` is not the Audit_Frame `contentWindow` | Message ignored; if no valid message follows, scan ends as `bad-source` or `timeout`; never a success (Req 2.21) |
-| Audit frame | message nonce differs from the scan nonce | Message ignored; scan ends as `bad-nonce` or `timeout` (Req 2.21) |
+| Frame load | preview `contentDocument` null, or the audit frame's `contentWindow` is null right after insertion | `AuditError { stage: "frame-load", cause: "frame-load" }`; error UI with retry; no Findings shown for the preview case (Req 2.14). A frame that never loads and sends nothing ends as `timeout` instead |
+| Audit frame | no accepted message within 15 s | `AuditError { stage: "axe", cause: "timeout" }`; frame removed; retry offered; `partialFindings` returned (Req 2.22-2.23) |
+| Audit frame | message `event.source` is not the Audit_Frame `contentWindow` | Message ignored, no error raised; if no valid message follows, the scan ends as `timeout`. `bad-source` is not a rejection cause of `runAxeInAuditFrame`; never a success (Req 2.21) |
+| Audit frame | message nonce differs from the scan nonce | Message ignored before validation; if no valid message follows, the scan ends as `timeout`. `bad-nonce` is only returned by `validateAuditMessage` (Req 2.21) |
 | Audit frame | message fails schema validation (missing fields, wrong types) | `AuditError { cause: "malformed-message" }` (Req 2.23) |
 | Audit frame | runner posts `axe-error`, or a `frame-error` message arrives | `AuditError { cause: "axe-error" }` or `"frame-error"`; frame removed (Req 2.23, 3.7) |
 | Audit frame | second result message after the first accepted one | Ignored; only the first accepted message is used (Req 2.21) |
@@ -335,11 +339,11 @@ The spike was run against one sample document, so the selector-resolution result
 
 Every audit-frame outcome removes the frame and message listener in a `finally` block, so repeated scans never leave frames or listeners behind. A failed or timed-out scan never produces a `"success"` result (Req 3.7, 12.4).
 
-UI states driven directly by `AuditResult`/loading flags: **loading** (Spirit Vision on, audit in flight, Req 7.11), **empty/no-findings** ("No automated findings detected in this scan. This is not proof of accessibility." plus the human-judgment note, Req 7.13, 12.7), **error** (message + retry, Req 7.12), **success** (ledger + overlay). Spirit Vision off always shows the "turn on Spirit Vision" prompt and no Findings (Req 6.11).
+UI states driven directly by `AuditResult`/loading flags: **loading** (Spirit Vision on, audit in flight, Req 7.11), **empty/no-findings** ("No automated findings detected in this scan. This is not proof of accessibility." plus the human-judgment note, Req 7.13, 12.7), **error** (message + retry, Req 7.12; for an audit-frame failure the ledger shows a plain notice that the axe scan could not run, using the `AuditError` message, together with `partialFindings`, the usual limitations note, and retry; the meter is hidden while the scan failed), **success** (ledger + overlay). Spirit Vision off always shows the "turn on Spirit Vision" prompt and no Findings (Req 6.11).
 
 ## Security and Privacy Design
 
-- Sanitization order: DOMPurify first, then a defensive pass removing user-supplied `data-pd-id` and `data-phantom-*` attributes (so pasted HTML cannot forge PhantomDOM markers; `stampIds` then assigns every Stamped_ID and also removes any leftover `data-pd-id` first; Req 2.24), `script`, `on*` attributes, `base`, `iframe`/`object`/`embed`/plugins, every `meta[http-equiv]` element, `nonce` attributes, `javascript:`/`vbscript:`/non-image `data:` URLs, `target`/`formaction`/`formtarget` attributes, neutralized `form[action]`, external `http(s)`/`//` resource URLs, and CSS `@import`/external `url(...)` (Req 2.1-2.6). The function returns a new string; the input is never mutated (Req 2.7). DOMPurify's SANITIZE_DOM option is off so ids and names such as `close` or `location` survive; instead the sanitizer strips `name` from every `img` and `form` and calls DOM methods through the prototype (for example `Element.prototype.removeAttribute.call(el, ...)`), so form-element clobbering cannot break it. Form controls keep their `name`, so form-element clobbering (a pasted control named like a DOM member shadowing it on its form) is still possible; the sanitizer does not remove it, so every later reader or writer of pasted elements follows Req 4.9.
+- Sanitization order: DOMPurify first, then a defensive pass removing user-supplied `data-pd-id` and `data-phantom-*` attributes (so pasted HTML cannot forge PhantomDOM markers; `stampIds` then assigns every Stamped_ID and also removes any leftover `data-pd-id` first; Req 2.24), `script`, `on*` attributes, `base`, `iframe`/`object`/`embed`/plugins, every `meta[http-equiv]` element, `nonce` attributes, `javascript:`/`vbscript:`/non-image `data:` URLs, `target`/`formaction`/`formtarget` attributes, neutralized `form[action]`, external `http(s)`/`//` resource URLs, and CSS `@import`/external `url(...)` (Req 2.1-2.6). The function returns a new string; the input is never mutated (Req 2.7). DOMPurify's SANITIZE_DOM option is off so ids and names such as `close` or `location` survive; instead the sanitizer strips `name` from every `img` and `form` and calls DOM methods through the prototype (for example `Element.prototype.removeAttribute.call(el, ...)`), which protects the sanitizer and our own checks. Form controls keep their `name` and `id`, so a control named like a DOM member (such as `getAttribute`) still shadows it on its form; the sanitizer does not remove it, so every later reader or writer of pasted elements follows Req 4.9. Axe's internals can still throw on such a form, and the scan then ends as `AuditError(axe-error)`. This is a known limitation, documented in the README. The user-facing message says the axe scan failed, the other checks still ran, retrying will probably give the same result, and simplifying the markup may help.
 - Order of operations: `sanitize` (removes script, nonce attributes, meta http-equiv, handlers) → `stampIds` → build documents. The nonce'd scripts are added by `buildAuditSrcdoc` after sanitization, so no user-supplied script can carry the nonce, and a pasted `nonce` attribute is removed before stamping (Req 2.2, 13.9).
 - Preview document CSP (injected as a `<meta>` tag): `default-src 'none'; style-src 'unsafe-inline'; img-src data:;` (Req 2.11). Preview `sandbox="allow-same-origin"` only (Req 2.9).
 - Audit_Frame CSP: `default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'nonce-<N>';` (Req 2.17). `sandbox="allow-scripts"` only (Req 2.15). No `connect-src` is granted, so `default-src 'none'` blocks network (Req 12.9).
@@ -431,7 +435,7 @@ For any raw axe node result whose `impact` is `null` or `undefined`, the mapped 
 
 ### Property 9: Axe failure never yields a success result
 
-For any simulated audit-frame failure (timeout, bad source, bad nonce, malformed message, or axe error), `analyze` resolves to `{ status: "error", ... }` and never to a `"success"` result for that call.
+For any simulated audit-frame failure (timeout, malformed message, or axe error), `analyze` resolves to `{ status: "error", ... }` and never to a `"success"` result for that call, and its `partialFindings` contain no axe findings.
 
 **Validates: Requirements 3.7**
 

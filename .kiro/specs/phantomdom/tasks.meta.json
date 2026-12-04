@@ -11,6 +11,18 @@
     "3.8 Write property test for sanitize": {
       "status": "passed",
       "lastRunTimestamp": 1796369975758
+    },
+    "7.4 Write property test for axe mapping": {
+      "status": "passed",
+      "lastRunTimestamp": 1796381432771
+    },
+    "7.5 Write property test for category mapping": {
+      "status": "passed",
+      "lastRunTimestamp": 1796381652223
+    },
+    "7.6 Write property test for default severity": {
+      "status": "passed",
+      "lastRunTimestamp": 1796382007710
     }
   },
   "executionHistory": {
@@ -203,6 +215,152 @@
         "executionId": "8393924a-660a-4938-8f95-faf288ac55aa",
         "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
         "timestamp": 1796370184211
+      }
+    ],
+    "5. Checkpoint - Contrast, score, sanitize, stamping": [
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796378801533
+      },
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796378918150
+      }
+    ],
+    "6.1 Implement `src/engine/fixes.ts`": [
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796378918427
+      },
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796379079356
+      }
+    ],
+    "6. Static fix library": [
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796379079506
+      }
+    ],
+    "6.2 Write unit tests for the fix library": [
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796379079841
+      },
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796379223848
+      }
+    ],
+    "7.1 Extend types and implement the pure parts of `src/engine/axeAdapter.ts`": [
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796379225747
+      },
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796379378936
+      }
+    ],
+    "7.2 Implement nonce, audit document, and frame sandbox constants": [
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796379379189
+      },
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796380242546
+      }
+    ],
+    "7.3 Implement message validation and `runAxeInAuditFrame`": [
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796380242807
+      },
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796380482091
+      }
+    ],
+    "7.4 Write property test for axe mapping": [
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796380482667
+      },
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796381453115
+      }
+    ],
+    "7.5 Write property test for category mapping": [
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796381453455
+      },
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796381668831
+      }
+    ],
+    "7.6 Write property test for default severity": [
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796381669062
+      },
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796382039026
+      }
+    ],
+    "7.7 Write unit tests for the audit protocol": [
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796382039226
+      },
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796383382865
+      }
+    ],
+    "7.8 Write unit tests for the sandbox and CSP strings": [
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796383383117
+      },
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796384687989
+      }
+    ],
+    "7. Axe adapter and hidden audit frame": [
+      {
+        "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796384688206
       }
     ]
   }

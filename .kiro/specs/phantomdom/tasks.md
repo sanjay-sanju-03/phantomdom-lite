@@ -91,49 +91,49 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
   - Record the outcome in `docs/KIRO_USAGE.md` as verified only if it was observed to fire; otherwise record it as not verified
   - _Requirements: 14.2, 14.3, 14.4_
 
-- [ ] 5. Checkpoint - Contrast, score, sanitize, stamping
+- [x] 5. Checkpoint - Contrast, score, sanitize, stamping
   - Ensure all tests pass, ask the user if questions arise. Log any property counterexample in `docs/KIRO_USAGE.md`.
 
-- [ ] 6. Static fix library
-  - [ ] 6.1 Implement `src/engine/fixes.ts`
+- [x] 6. Static fix library
+  - [x] 6.1 Implement `src/engine/fixes.ts`
     - `suggestedFixFor(ruleId)` returns static text only for axe rules in use, the two keyboard rules, and the three dark-pattern rules; fallback text for unknown rule IDs; no generated alt or label text
     - _Requirements: 7.7_
-  - [ ]* 6.2 Write unit tests for the fix library
+  - [x]* 6.2 Write unit tests for the fix library
     - Every known rule ID returns non-empty text; unknown ID returns the fallback; text never contains invented alt or label content
     - _Requirements: 7.7_
 
-- [ ] 7. Axe adapter and hidden audit frame
-  - [ ] 7.1 Extend types and implement the pure parts of `src/engine/axeAdapter.ts`
+- [x] 7. Axe adapter and hidden audit frame
+  - [x] 7.1 Extend types and implement the pure parts of `src/engine/axeAdapter.ts`
     - Extend `src/engine/types.ts` with `LocatedFinding`, `AuditErrorCause`, the `AuditFrameMessage` union, and `stampedId` on `RawAxeNodeResult`, as in the design
     - `KEYBOARD_FOCUS_RULE_IDS` constant (at least `tabindex`, `focus-order-semantics`, `scrollable-region-focusable`, `nested-interactive`, `frame-focusable-content`, `accesskeys`) and `categoryForRuleId`
     - Pure `mapAxeResultToFindings`: one `LocatedFinding` per raw node, keyed by `data-pd-id` (`stampedId`), with `target` kept for display only; missing impact maps to `minor`
     - _Requirements: 3.2, 3.3, 3.4, 3.5, 3.6, 2.20_
-  - [ ] 7.2 Implement nonce, audit document, and frame sandbox constants
+  - [x] 7.2 Implement nonce, audit document, and frame sandbox constants
     - `generateNonce` using `crypto.getRandomValues` (16 bytes, base64), new per scan
     - `buildAuditSrcdoc(stampedHtml, nonce, axeSource)`: CSP `meta` with `default-src 'none'`, `style-src 'unsafe-inline'`, `img-src data:`, and `script-src 'nonce-<N>'`; three nonce'd script blocks (error hook, axe source, runner); axe source from a Vite `import axeSource from "axe-core/axe.min.js?raw"` with any closing script sequence escaped; the runner calls `axe.run(document)` in the frame's own realm and posts `AuditFrameMessage` values only
     - Exported `AUDIT_SANDBOX` constant whose only token is `allow-scripts`; frame styling off-screen (`position:absolute; left:-10000px`) and never `display:none`, with width set equal to the preview width
     - _Requirements: 2.15, 2.16, 2.17, 2.18, 2.20, 12.9_
-  - [ ] 7.3 Implement message validation and `runAxeInAuditFrame`
+  - [x] 7.3 Implement message validation and `runAxeInAuditFrame`
     - `validateAuditMessage(data, expectedNonce)`: schema check and nonce check, returns a message or an `AuditErrorCause`
     - `runAxeInAuditFrame(stampedHtml, previewWidthPx, options?)`: creates the off-screen frame, accepts a message only when `event.source === frame.contentWindow` and the nonce matches, accepts at most one result message per scan, times out after about 15 s (default 15000 ms), removes the frame and listener in a `finally` block on success, error, and timeout
     - Every failure rejects with an `AuditError` carrying a cause (`timeout`, `bad-source`, `bad-nonce`, `malformed-message`, `axe-error`, `frame-error`, `frame-load`); never returns a fabricated or partial success
     - _Requirements: 2.21, 2.22, 2.23, 3.1, 3.7_
-  - [ ]* 7.4 Write property test for axe mapping
+  - [x]* 7.4 Write property test for axe mapping
     - **Property 6: Axe violation mapping preserves fields losslessly**
     - **Validates: Requirements 3.2**
-  - [ ]* 7.5 Write property test for category mapping
+  - [x]* 7.5 Write property test for category mapping
     - **Property 7: Keyboard/focus rule IDs map to Banshee, all others to Poltergeist**
     - **Validates: Requirements 3.3, 3.4**
-  - [ ]* 7.6 Write property test for default severity
+  - [x]* 7.6 Write property test for default severity
     - **Property 8: Missing axe impact defaults to minor severity**
     - **Validates: Requirements 3.5**
-  - [ ] 7.7 Write unit tests for the audit protocol
+  - [x] 7.7 Write unit tests for the audit protocol
     - Use a fake frame and dispatched message events with a shortened timeout
     - Wrong `source` is ignored; wrong nonce is ignored; malformed message gives `malformed-message`; a second result message is ignored; no message gives `timeout`; an `axe-error` message gives an error, never a success
     - The frame and listener are removed after every scan (success, error, timeout)
     - Required rule IDs are members of `KEYBOARD_FOCUS_RULE_IDS`
     - _Requirements: 2.21, 2.22, 2.23, 3.6, 3.7_
-  - [ ] 7.8 Write unit tests for the sandbox and CSP strings
+  - [x] 7.8 Write unit tests for the sandbox and CSP strings
     - `AUDIT_SANDBOX` is exactly `allow-scripts` and never contains `allow-same-origin`, `allow-forms`, `allow-popups`, or `allow-top-navigation`
     - `buildAuditSrcdoc` output contains `default-src 'none'` and `script-src 'nonce-<N>'` for the given nonce; closing script sequences in the axe source are escaped; the frame style is off-screen and not `display:none`; `generateNonce` returns different values on repeated calls
     - _Requirements: 2.10, 2.15, 2.16, 2.17, 12.9_
@@ -187,6 +187,7 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
 - [ ] 10. Analyzer: orchestration, dedupe, stable IDs
   - [ ] 10.1 Implement `src/engine/analyze.ts`
     - Signature `analyze(previewDoc, stampedHtml, previewWidthPx)`: runs `runAxeInAuditFrame(stampedHtml, previewWidthPx)`, `runKeyboardChecks(previewDoc)`, and `runDarkPatternChecks(previewDoc)`, then merges, dedupes, orders, and assigns IDs; never rejects, every failure becomes `{ status: "error" }`
+    - When the audit frame fails, catch `AuditFrameError` and call `toAuditError()`; `analyze` still runs `runKeyboardChecks` and `runDarkPatternChecks` and returns `{ status: "error", error, partialFindings }`, where `partialFindings` holds only deduped, ordered keyboard and dark-pattern findings. Never fabricate axe findings and never return a success status
     - `deriveFindingId(ruleId, stampedId)`, `dedupeFindings` (by `(ruleId, data-pd-id)`, idempotent), `orderFindings` (numeric `data-pd-id` which is document order, then `ruleId`)
     - Collapse keyboard-check Findings that duplicate an equivalent axe Finding on the same element
     - _Requirements: 3.7, 4.3, 4.4, 4.5, 4.6, 4.7, 12.4_
@@ -203,7 +204,7 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
     - **Property 9: Axe failure never yields a success result**
     - **Validates: Requirements 3.7**
   - [ ] 10.6 Write unit tests for analyze
-    - Axe and keyboard duplicate on one `data-pd-id` yields one Finding; ID format stable; ordering follows numeric `data-pd-id`; a failing audit frame (mocked) returns `status: "error"` with a cause
+    - Axe and keyboard duplicate on one `data-pd-id` yields one Finding; ID format stable; ordering follows numeric `data-pd-id`; a failing audit frame (mocked) returns `status: "error"`, the error cause, AND the keyboard and dark-pattern findings in `partialFindings`, with no axe-derived finding among them
     - _Requirements: 3.7, 4.3, 4.5, 4.7_
 
 - [ ] 11. Requirements exporter
@@ -291,12 +292,13 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
     - _Requirements: 8.4, 8.5_
   - [ ] 17.3 Build `FindingsLedger`
     - Numbered items matching `data-phantom-index`; labeled keyboard-operable category and severity filters; shown and total counts; no-match message with clear-filters control; loading, error with retry, spirit-off prompt, and no-findings state ("No automated findings detected in this scan. This is not proof of accessibility." plus the human-judgment note)
+    - On an `AuditResult` error, the ledger shows a plain notice that the axe scan could not run (the `AuditError` message) together with `partialFindings` and the limitations note, offers a retry action, and hides the meter while the scan failed
     - _Requirements: 6.11, 7.1, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 12.5, 12.7_
   - [ ] 17.4 Wire the audit pipeline into the App
     - Spirit Vision on: loading state, `analyze(previewDoc, stampedHtml, previewWidthPx)`, which creates the Audit_Frame for the scan and removes it afterwards; `applyOverlay`; ledger and meter update. Off: `clearOverlay` and hide Findings. Repeated scans clear first. Selecting a card calls `selectFinding` and `scrollIntoView` on the target. Analyzer, audit-frame, and frame-load errors surface as recoverable errors with retry
     - _Requirements: 2.22, 2.23, 6.3, 6.4, 6.9, 7.2, 7.3, 7.11, 7.12, 12.4_
   - [ ] 17.5 Write UI tests for the ledger and audit flow
-    - Switch on exposes numbered Findings and off hides them (with `analyze` stubbed); selection calls `scrollIntoView` (mocked) and sets `data-phantom-selected`; filters narrow the list with counts; `htmlSnippet` containing markup renders as text; copy button copies and confirms; loading, error, and no-findings states render; no dismiss, auto-fix, or undo control exists
+    - Switch on exposes numbered Findings and off hides them (with `analyze` stubbed); selection calls `scrollIntoView` (mocked) and sets `data-phantom-selected`; filters narrow the list with counts; `htmlSnippet` containing markup renders as text; copy button copies and confirms; loading, error, and no-findings states render; on an error result the notice with the `AuditError` message, the partial findings, the limitations note, and a retry action show and the meter is hidden; no dismiss, auto-fix, or undo control exists
     - _Requirements: 6.3, 6.11, 7.1, 7.2, 7.5, 7.6, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 7.14_
 
 - [ ] 18. Export button
@@ -315,10 +317,14 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
     - Update `scripts/axeIframeSpike/cdpRun.mjs` (or add a successor under `scripts/`) so it loads the built app or the production `buildAuditSrcdoc` output and runs, in headless Chrome and headless Edge over the DevTools protocol (not Playwright): the cross-realm check (axe against `iframe.contentDocument` from the parent audits the parent, shown as the control), and the end-to-end Audit_Frame scan for each sample
     - Assert, per browser: expected rules reported (for example `image-alt`, `label`, `color-contrast`), 0 nodes located in the parent page, every returned `data-pd-id` resolves in the preview, the Audit_Frame is removed after the scan
     - Also add a live srcdoc iframe clobbering check in headless Chrome and Edge over the DevTools protocol (not Playwright), reusing `scripts/axeIframeSpike/clobberProbe.html` and `clobberProbe.js` (extend them or add a successor next to them; do not delete them). It loads pasted HTML into a LIVE `iframe.srcdoc` preview (`sandbox="allow-same-origin"`, no scripts, after `prepareDocument`) and covers: `<img name="querySelectorAll">`, `<form name="body">`, `<div id="getComputedStyle">`, and a shadowing form (controls named `getAttribute`, `hasAttribute`, `querySelectorAll`, `matches`, `children`, `attributes`). It runs the REAL engine checks (`runKeyboardChecks`, `runDarkPatternChecks`, `applyOverlay`) against the live preview document and reports pass or fail per case per browser, with browser versions
+    - Add a CSP-enforcement probe, in headless Chrome and Edge over the DevTools protocol (not Playwright). In the AUDIT FRAME, deliberately SKIP the sanitizer (use `stampIds` only) and include (a) a `<script>` WITHOUT the nonce that calls `parent.postMessage("PWNED","*")`, and (b) an inline handler that does the same, for example `<img src="x" onerror="parent.postMessage('PWNED','*')">` and a `<button onclick=...>` that the probe clicks (or another element that fires its handler automatically). The parent page listens on `window` for any message (any source) whose data equals the string "PWNED", and the probe reports per browser whether it arrived. If CSP is enforced it must NOT arrive; "arrived" is a failure. Record the result per browser with versions; if the probe cannot be run, record "not run", never passed. The earlier bypass case in `scripts/axeIframeSpike/adapterProbe.js` used a forged message with a wrong nonce, which the parent ignores anyway, so it does not prove CSP enforcement
+    - Existing evidence for the audit-frame browser check (task 7) is `scripts/axeIframeSpike/adapterProbe.html`, `scripts/axeIframeSpike/adapterProbe.js`, and the fixed `scripts/axeIframeSpike/cdpRun.mjs` (kills the browser tree by PID, discovers the real browser PID over CDP because Edge's launcher exits, prints the browser version, exits with code 2 if the page never reports done). Reuse or extend these; do not rewrite from scratch
     - Exit non-zero if a browser is missing or an assertion fails; print browser versions
     - _Requirements: 4.9, 13.10, 13.11, 2.15, 2.20, 2.22_
   - [ ] 20.2 Run the browser check and record results
     - Also record the live srcdoc clobbering check results per case per browser. If that check could not be run, record it as "not run", never as passed
+    - Also record the CSP-enforcement probe result per browser with versions ("arrived" is a failure; "not run" if it could not be run)
+    - Cite `scripts/axeIframeSpike/adapterProbe.html`, `adapterProbe.js`, and `cdpRun.mjs` as the evidence used, and show after each run that no process with `spike-profile-` in its command line remains
     - Run it in headless Chrome and Edge and record browser versions and per-sample results for `docs/KIRO_USAGE.md` and README. State plainly that it is headless Chrome and Edge over the DevTools protocol, not Playwright, and was not run in the user's own browser window
     - List what was not checked: other browsers, pasted documents with unusual structure, layout differences between the Audit_Frame and the preview after resize, overlay behavior after scroll, resize, and repeated scans, click-to-highlight, keyboard-only demo path, reduced motion
     - If a browser is unavailable or the check fails, record "not run" or the exact failure and do not claim a pass
@@ -337,6 +343,7 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
 - [ ] 22. Documentation
   - [ ] 22.1 Write `README.md`
     - One-line pitch, screenshot placeholders, problem and checks, install/run/test/build commands, architecture and data flow including the isolated preview and the hidden Audit_Frame, limitations, axe-core and DOMPurify credits and licenses, project license, "Built with Kiro" section linking `.kiro/` and `docs/KIRO_USAGE.md`, and a list of unverified items
+    - Known limitations: (1) a pasted form whose controls are named (by `name` or `id`) like DOM methods such as `getAttribute` makes axe throw inside the audit frame; the scan ends as an axe-error notice, the keyboard and dark-pattern checks still run, retrying will probably not help, simplify the markup; verified in headless Chrome 158 and Edge 159 only. (2) Sanitizer behaviors: the sanitized document always starts with a doctype, `<meta charset>` is dropped, a disallowed `<a href>` becomes `#`, DOMPurify removes forms whose controls shadow `attributes`, `removeAttribute`, or similar members entirely, and elements inside `<template>` are not stamped
     - _Requirements: 14.6, 12.6, 12.8_
   - [ ] 22.2 Write `docs/KIRO_USAGE.md`
     - Only Kiro features actually used; hook status per task 4; test and build results as actually run; browser check results per task 20.2; self-audit results per task 21.2; a "PBT counterexamples" section (state "none found" only if true)
