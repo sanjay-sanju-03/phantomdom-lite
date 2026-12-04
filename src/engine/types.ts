@@ -56,7 +56,8 @@ export interface AuditError {
 
 export type AuditResult =
   | { status: "success"; findings: LocatedFinding[] }
-  | { status: "error"; error: AuditError };
+  /** `partialFindings` holds only keyboard and dark-pattern findings, never axe findings. `[]` when none ran or none were found. */
+  | { status: "error"; error: AuditError; partialFindings: LocatedFinding[] };
 
 /** One axe violation node as returned by the Audit_Frame runner. */
 export interface RawAxeNodeResult {

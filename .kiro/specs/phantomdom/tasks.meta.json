@@ -23,6 +23,14 @@
     "7.6 Write property test for default severity": {
       "status": "passed",
       "lastRunTimestamp": 1796382007710
+    },
+    "10.2 Write property test for dedupe idempotence": {
+      "status": "passed",
+      "lastRunTimestamp": 1796393499191
+    },
+    "11.2 Write property test for export determinism": {
+      "status": "passed",
+      "lastRunTimestamp": 1796394902937
     }
   },
   "executionHistory": {
@@ -361,6 +369,190 @@
         "executionId": "7aa69057-39a4-48e8-9b08-4e18fb61bac4",
         "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
         "timestamp": 1796384688206
+      }
+    ],
+    "8.1 Implement `src/engine/keyboardChecks.ts`": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796388433229
+      },
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796388606806
+      }
+    ],
+    "8.4 Write unit tests for keyboard checks": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796388607120
+      },
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796388808343
+      }
+    ],
+    "8.5 Write cross-realm unit test for keyboard checks": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796388808646
+      },
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796389711909
+      }
+    ],
+    "8. Keyboard checks": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796389712177
+      }
+    ],
+    "9.1 Implement `src/engine/darkPatternChecks.ts`": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796389712459
+      },
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796391211774
+      }
+    ],
+    "9.5 Write unit tests for false-positive boundaries": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796391212921
+      },
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796391956938
+      }
+    ],
+    "9.6 Write cross-realm unit test for dark-pattern checks": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796391957328
+      },
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796392586514
+      }
+    ],
+    "9. Dark-pattern heuristics": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796392586993
+      }
+    ],
+    "10.1 Implement `src/engine/analyze.ts`": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796392587425
+      },
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796393327507
+      }
+    ],
+    "10.2 Write property test for dedupe idempotence": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796393327878
+      },
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796393519633
+      }
+    ],
+    "10.6 Write unit tests for analyze": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796393520294
+      },
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796393869334
+      }
+    ],
+    "10. Analyzer: orchestration, dedupe, stable IDs": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796393869752
+      }
+    ],
+    "11.1 Implement `src/engine/ears.ts`": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796393870602
+      },
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796394590016
+      }
+    ],
+    "11.2 Write property test for export determinism": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796394590453
+      },
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796394924320
+      }
+    ],
+    "11. Requirements exporter": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796394924626
+      }
+    ],
+    "11.5 Write unit tests for the exporter": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796394925223
+      },
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796395168280
+      }
+    ],
+    "12. Checkpoint - Engine complete": [
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796395431331
+      },
+      {
+        "executionId": "983a27e8-b571-4d9a-b03f-86a86d9938ba",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796395561193
       }
     ]
   }

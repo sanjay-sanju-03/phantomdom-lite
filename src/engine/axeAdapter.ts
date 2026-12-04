@@ -1,4 +1,5 @@
 import axeSource from "axe-core/axe.min.js?raw";
+import { deriveFindingId } from "./findingId";
 import { suggestedFixFor } from "./fixes";
 import type {
   AuditError,
@@ -32,14 +33,6 @@ function severityForImpact(impact: RawAxeNodeResult["impact"]): Severity {
 }
 
 /**
- * Deterministic ID from rule ID and Stamped_ID. analyze.ts (task 10) specifies
- * `deriveFindingId` with the same `ruleId::stampedId` format.
- */
-function findingId(ruleId: string, stampedId: string): string {
-  return `${ruleId}::${stampedId}`;
-}
-
-/**
  * Pure mapping of axe violation nodes to findings, one per node. The Stamped_ID
  * locates the element; `selector` is the axe target path, for display only.
  */
@@ -47,7 +40,7 @@ export function mapAxeResultToFindings(raw: RawAxeNodeResult[]): LocatedFinding[
   return raw.map((node) => ({
     stampedId: node.stampedId,
     finding: {
-      id: findingId(node.ruleId, node.stampedId),
+      id: deriveFindingId(node.ruleId, node.stampedId),
       ruleId: node.ruleId,
       category: categoryForRuleId(node.ruleId) satisfies Category,
       severity: severityForImpact(node.impact),

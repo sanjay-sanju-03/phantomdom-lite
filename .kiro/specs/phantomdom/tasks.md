@@ -138,8 +138,8 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
     - `buildAuditSrcdoc` output contains `default-src 'none'` and `script-src 'nonce-<N>'` for the given nonce; closing script sequences in the axe source are escaped; the frame style is off-screen and not `display:none`; `generateNonce` returns different values on repeated calls
     - _Requirements: 2.10, 2.15, 2.16, 2.17, 12.9_
 
-- [ ] 8. Keyboard checks
-  - [ ] 8.1 Implement `src/engine/keyboardChecks.ts`
+- [x] 8. Keyboard checks
+  - [x] 8.1 Implement `src/engine/keyboardChecks.ts`
     - `findPositiveTabindexFindings` (`phantom-positive-tabindex`), `findRoleNotFocusableFindings` (`phantom-role-not-focusable`), `runKeyboardChecks`; all Banshee
     - Run in the parent against the preview document. Identify nodes with `nodeType`, `tagName`, and `ownerDocument.defaultView.getComputedStyle`. Never use `instanceof` against parent-realm constructors on iframe nodes. Return `LocatedFinding` values keyed by the target's `data-pd-id`
     - For every pasted element, call DOM methods through prototypes (for example `Element.prototype.getAttribute.call(el, ...)`) or document-level queries on the preview document. Never call methods or read named properties directly on pasted elements (`el.getAttribute(...)`, `form.querySelectorAll(...)`, `form.elements`, `form.action`, `form.attributes`), because a pasted control's `name` can shadow that member on its form
@@ -150,17 +150,17 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
   - [ ]* 8.3 Write property test for role without focusability
     - **Property 11: Non-native, non-focusable role=button/link elements are flagged**
     - **Validates: Requirements 4.2**
-  - [ ] 8.4 Write unit tests for keyboard checks
+  - [x] 8.4 Write unit tests for keyboard checks
     - Native `button`, `a[href]`, `input` not flagged; `tabindex="0"` and `-1` boundaries; `role="link"` span flagged
     - _Requirements: 4.1, 4.2_
-  - [ ] 8.5 Write cross-realm unit test for keyboard checks
+  - [x] 8.5 Write cross-realm unit test for keyboard checks
     - Run `runKeyboardChecks` against a document from a different realm (an iframe `contentDocument` in jsdom, or a separately constructed jsdom window) and assert the expected findings and `stampedId` values, proving there is no `instanceof` dependency on parent-realm constructors
     - The test document must also contain a `<form>` whose controls are named `getAttribute`, `hasAttribute`, `querySelectorAll`, `matches`, `children`, and `attributes` (one control per name), with the real findings coming from elements inside or next to that form (for example a positive `tabindex` on a control inside the form). Assert the checks do not throw and still report the real findings with the correct `stampedId` values
     - jsdom does not implement named-property clobbering, so this is a regression test only and not proof of protection; proof comes from the live srcdoc iframe check in task 20.
     - _Requirements: 4.8, 4.9_
 
-- [ ] 9. Dark-pattern heuristics
-  - [ ] 9.1 Implement `src/engine/darkPatternChecks.ts`
+- [x] 9. Dark-pattern heuristics
+  - [x] 9.1 Implement `src/engine/darkPatternChecks.ts`
     - Exported `MARKETING_TERMS`, `CONFIRM_SHAMING_PHRASES`, `URGENCY_WORDS`; exactly three heuristics (`phantom-prechecked-optin`, `phantom-confirm-shaming`, `phantom-urgency-cue`) and `runDarkPatternChecks`
     - Run in the parent against the preview document. Identify nodes with `nodeType`, `tagName`, and `ownerDocument.defaultView.getComputedStyle`. Never use `instanceof` against parent-realm constructors on iframe nodes. Return `LocatedFinding` values keyed by the target's `data-pd-id`
     - For every pasted element, call DOM methods through prototypes (for example `Element.prototype.getAttribute.call(el, ...)`) or document-level queries on the preview document. Never call methods or read named properties directly on pasted elements (`el.getAttribute(...)`, `form.querySelectorAll(...)`, `form.elements`, `form.action`, `form.attributes`), because a pasted control's `name` can shadow that member on its form
@@ -175,23 +175,23 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
   - [ ]* 9.4 Write property test for Mimic finding shape
     - **Property 16: Mimic findings always carry the suspected shape**
     - **Validates: Requirements 5.5, 5.6, 5.7, 5.8**
-  - [ ] 9.5 Write unit tests for false-positive boundaries
+  - [x] 9.5 Write unit tests for false-positive boundaries
     - Unchecked marketing checkbox; checked "Remember my shipping address"; "Store opens 9:00 to 17:00"; "3 items in cart"; neutral "No thanks" and "Skip"; positive cases for each heuristic
     - _Requirements: 5.2, 5.3, 5.4, 5.11, 5.12, 5.13, 5.14_
-  - [ ] 9.6 Write cross-realm unit test for dark-pattern checks
+  - [x] 9.6 Write cross-realm unit test for dark-pattern checks
     - Run `runDarkPatternChecks` against a document from a different realm (iframe or separate jsdom window) and assert the expected findings keyed by `data-pd-id`, proving there is no `instanceof` dependency
     - The test document must also contain a `<form>` whose controls are named `getAttribute`, `hasAttribute`, `querySelectorAll`, `matches`, `children`, and `attributes` (one control per name), with the real findings coming from elements inside or next to that form (for example a pre-checked marketing checkbox inside the form). Assert the checks do not throw and still report the real findings with the correct `stampedId` values
     - jsdom does not implement named-property clobbering, so this is a regression test only and not proof of protection; proof comes from the live srcdoc iframe check in task 20.
     - _Requirements: 4.8, 4.9_
 
-- [ ] 10. Analyzer: orchestration, dedupe, stable IDs
-  - [ ] 10.1 Implement `src/engine/analyze.ts`
+- [x] 10. Analyzer: orchestration, dedupe, stable IDs
+  - [x] 10.1 Implement `src/engine/analyze.ts`
     - Signature `analyze(previewDoc, stampedHtml, previewWidthPx)`: runs `runAxeInAuditFrame(stampedHtml, previewWidthPx)`, `runKeyboardChecks(previewDoc)`, and `runDarkPatternChecks(previewDoc)`, then merges, dedupes, orders, and assigns IDs; never rejects, every failure becomes `{ status: "error" }`
     - When the audit frame fails, catch `AuditFrameError` and call `toAuditError()`; `analyze` still runs `runKeyboardChecks` and `runDarkPatternChecks` and returns `{ status: "error", error, partialFindings }`, where `partialFindings` holds only deduped, ordered keyboard and dark-pattern findings. Never fabricate axe findings and never return a success status
     - `deriveFindingId(ruleId, stampedId)`, `dedupeFindings` (by `(ruleId, data-pd-id)`, idempotent), `orderFindings` (numeric `data-pd-id` which is document order, then `ruleId`)
     - Collapse keyboard-check Findings that duplicate an equivalent axe Finding on the same element
     - _Requirements: 3.7, 4.3, 4.4, 4.5, 4.6, 4.7, 12.4_
-  - [ ] 10.2 Write property test for dedupe idempotence
+  - [x] 10.2 Write property test for dedupe idempotence
     - **Property 4: Dedupe is idempotent**
     - **Validates: Requirements 4.6, 13.5**
   - [ ]* 10.3 Write property test for duplicate collapse
@@ -203,15 +203,15 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
   - [ ]* 10.5 Write property test for axe failure
     - **Property 9: Axe failure never yields a success result**
     - **Validates: Requirements 3.7**
-  - [ ] 10.6 Write unit tests for analyze
+  - [x] 10.6 Write unit tests for analyze
     - Axe and keyboard duplicate on one `data-pd-id` yields one Finding; ID format stable; ordering follows numeric `data-pd-id`; a failing audit frame (mocked) returns `status: "error"`, the error cause, AND the keyboard and dark-pattern findings in `partialFindings`, with no axe-derived finding among them
     - _Requirements: 3.7, 4.3, 4.5, 4.7_
 
-- [ ] 11. Requirements exporter
-  - [ ] 11.1 Implement `src/engine/ears.ts`
+- [x] 11. Requirements exporter
+  - [x] 11.1 Implement `src/engine/ears.ts`
     - `exportMarkdown`, `fenceFor`, `escapeMarkdown`; document name, total and per-category counts, one EARS-style requirement per distinct `ruleId` with affected-element count and rule reference, fenced evidence, review-request wording with the exact disclaimer for Mimic rules, limitations note, no timestamps, empty-findings text
     - _Requirements: 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11_
-  - [ ] 11.2 Write property test for export determinism
+  - [x] 11.2 Write property test for export determinism
     - **Property 3: Export is deterministic with one requirement per distinct rule ID**
     - **Validates: Requirements 9.4, 9.9, 9.10, 13.4**
   - [ ]* 11.3 Write property test for fence and escaping
@@ -220,11 +220,11 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
   - [ ]* 11.4 Write property test for the Mimic disclaimer
     - **Property 18: Mimic-derived export requirements always carry the review disclaimer**
     - **Validates: Requirements 9.7**
-  - [ ]* 11.5 Write unit tests for the exporter
+  - [x]* 11.5 Write unit tests for the exporter
     - Empty-findings output states no automated findings and keeps the limitations note; counts per category; no timestamp
     - _Requirements: 9.3, 9.8, 9.11_
 
-- [ ] 12. Checkpoint - Engine complete
+- [x] 12. Checkpoint - Engine complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 13. Samples
