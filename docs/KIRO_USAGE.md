@@ -110,3 +110,18 @@ Measured in headless Chrome 158.0.8127.108 against `vite preview` of the product
 - Build output: one JS file (about 984 KB, axe-core included through `?raw`) and one CSS file. No dynamic `import()`. Every `http(s)://` string in the bundle is an XML namespace, a license or documentation link, or React's error URL.
 - Incident: the temp drive filled up (`ENOSPC`) from leaked `spike-profile-*` directories (about 2 GB). The probe runners now delete their profile directory on exit.
 - Deviations: `impactFor` was added to `src/engine/fixes.ts` because findings carry no impact text. The empty state shows the user's sentence plus the spec sentence as a muted line.
+
+
+### Export, retry rule and checkpoint (tasks 17.3 rework, 18 and 19)
+
+Measured with `scripts/axeIframeSpike/uiSmoke.mjs` against `vite preview` of the production build, in headless Chrome 158.0.8127.108 and headless Edge 159.0.4402.36, both over the DevTools protocol. Not run in a visible browser window. No manual keyboard-only pass of the export button; the button's focusability is covered by a jsdom test only.
+
+- Spirit Vision on for Grimmart Checkout, then "Export Kiro requirements": the browser saved `phantomdom-requirements.md`, 9573 bytes, SHA-256 `67dddcfdf2592bba6cecd607e95fb843c88aae004414bcb5f476d4237e59c506`. A second export had the same bytes. Chrome and Edge produced the same hash.
+- The file contains the limitations note. All 3 Mimic requirements contain "Possible pattern: heuristic, verify manually." No banned phrase appears in it.
+- UI results are the same in both browsers: Grimmart 10 items, Moonlit 7, Lantern 0 (empty text), pasted document 1. After Spirit Vision off, the preview HTML equals its pre-overlay HTML. 0 console errors or warnings, 0 exceptions, 4 requests, all local or `data:`.
+- Retry in the ledger error state appears only for `timeout`, `frame-error` and a rejected `analyze`, not for `axe-error`. Covered by component and App tests.
+- The export includes all findings of the current successful scan (the ledger filters do not apply). It is disabled with a visible reason when Spirit Vision is off, while scanning, and after an AuditError; partial findings are never exported.
+- Build: one JS file (988,272 bytes) and one CSS file (11,979 bytes), no extra chunks. The only `import(` match in the JS is the `@import(` string inside the CSS sanitizer regex. Every `http(s)://` string is an XML namespace (w3.org), a license or documentation link (mozilla.org MPL, dequeuniversity.com, github.com dequelabs and core-js) or React's error URL.
+- Screenshots with overlay on and finding 1 selected: `%TEMP%\ui7-chrome-1280.png`, `%TEMP%\ui7-chrome-600.png` (Chrome), `%TEMP%\ui7-edge-1280.png`, `%TEMP%\ui7-edge-600.png` (Edge).
+- Probe cleanup: the first Edge run left one `spike-profile-` directory because Edge still held files 500 ms after being killed. The runners now retry the deletion for up to 5 s. A rerun left 0 directories.
+- Observation: the Export button sits below all finding cards, so it is far down the page for Grimmart.

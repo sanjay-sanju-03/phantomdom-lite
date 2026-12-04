@@ -773,6 +773,16 @@
         "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
         "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
         "timestamp": 1796403404828
+      },
+      {
+        "executionId": "e1f733de-1a92-4a2e-b574-5c23ff438663",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796405106009
+      },
+      {
+        "executionId": "e1f733de-1a92-4a2e-b574-5c23ff438663",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796405603685
       }
     ],
     "17.4 Wire the audit pipeline into the App": [
@@ -804,6 +814,44 @@
         "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
         "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
         "timestamp": 1796404333743
+      }
+    ],
+    "18.1 Add the \"Export Kiro requirements\" button": [
+      {
+        "executionId": "e1f733de-1a92-4a2e-b574-5c23ff438663",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796405611288
+      },
+      {
+        "executionId": "e1f733de-1a92-4a2e-b574-5c23ff438663",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796405930713
+      }
+    ],
+    "18.2 Write UI test for the export action": [
+      {
+        "executionId": "e1f733de-1a92-4a2e-b574-5c23ff438663",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796405931045
+      },
+      {
+        "executionId": "e1f733de-1a92-4a2e-b574-5c23ff438663",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796406257066
+      }
+    ],
+    "18. Export button": [
+      {
+        "executionId": "e1f733de-1a92-4a2e-b574-5c23ff438663",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796406257457
+      }
+    ],
+    "19. Checkpoint - UI complete": [
+      {
+        "executionId": "e1f733de-1a92-4a2e-b574-5c23ff438663",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796406766167
       }
     ]
   }

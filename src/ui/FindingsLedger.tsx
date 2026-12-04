@@ -17,7 +17,18 @@ export type LedgerState =
   | { status: "idle" }
   | { status: "scanning" }
   | { status: "success"; findings: readonly LocatedFinding[] }
-  | { status: "error"; error: AuditError; partialFindings: readonly LocatedFinding[] };
+  | {
+      status: "error";
+      error: AuditError;
+      partialFindings: readonly LocatedFinding[];
+      /** Set by the app when `analyze` itself rejected. Retry is offered because the failure was not an axe result. */
+      analyzeRejected?: boolean;
+    };
+
+/** Retry is useful for timeouts, frame errors and a rejected analyze. An axe-error would likely repeat. */
+function canRetry(state: Extract<LedgerState, { status: "error" }>): boolean {
+  return state.analyzeRejected === true || state.error.cause === "timeout" || state.error.cause === "frame-error";
+}
 
 export interface FindingsLedgerProps {
   state: LedgerState;
@@ -157,9 +168,11 @@ export function FindingsLedger({ state, selectedId, onSelect, onRetry }: Finding
           <MeterDisplay findings={[]} hidden />
           <div role="alert" className="findings-ledger__error">
             <p className="findings-ledger__error-text">The accessibility scan could not run. {state.error.message}</p>
-            <button type="button" className="findings-ledger__button" onClick={onRetry}>
-              Retry
-            </button>
+            {canRetry(state) ? (
+              <button type="button" className="findings-ledger__button" onClick={onRetry}>
+                Retry
+              </button>
+            ) : null}
           </div>
           {state.partialFindings.length > 0 ? (
             <>

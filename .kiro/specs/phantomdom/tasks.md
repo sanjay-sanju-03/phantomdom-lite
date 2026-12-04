@@ -295,34 +295,32 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
     - Category name with distinct icon, severity text, evidence and `htmlSnippet` rendered as text, plain-language impact, "Copy suggested fix" button that copies static text and confirms in text; no dismiss, auto-fix, or undo controls
     - _Requirements: 7.4, 7.5, 7.6, 7.14, 11.8_
   - [x] 17.2 Build `MeterDisplay`
-    - Value and label exposed as text: "Illustrative count and severity visualization, not a compliance or risk score." (superseded by the Haunt Meter bullets below; see the conflict note)
     - The visible name is "Haunt Meter", with the value shown as text such as "42 of 100". It is a weighted count of findings only, never labeled an accessibility score, risk rating, or compliance rating
     - Tooltip with EXACTLY this text: "A weighted count of findings. Not an accessibility score, and not a compliance or risk rating." It opens on hover and on keyboard focus (a focusable "What is this?" info button, or the meter itself), the trigger has `aria-describedby` pointing at the tooltip text, Escape dismisses it, and the text is available to assistive technology
     - The word "score" (any case) must not appear in any visible UI text of the meter, including the label, value text, `aria-label`, and `aria-valuetext`. The one allowed place is inside the exact tooltip sentence above, which is shown only on hover or focus. The internal function name `meterScore` and the test names are not visible UI text and stay unchanged
     - Component test: render the meter; assert the exact tooltip text appears on hover and on keyboard focus and is linked by `aria-describedby`; assert no element in the visible rendered text outside the tooltip contains "score" (case-insensitive); assert the meter is hidden while the axe scan failed
-    - Conflict note: Requirement 8.4's current label wording ("Illustrative count and severity visualization, not a compliance or risk score.") conflicts with the new rule. `requirements.md` must be aligned after approval; it is not edited here
     - _Requirements: 8.4, 8.5_
   - [x] 17.3 Build `FindingsLedger`
-    - Numbered items matching `data-phantom-index`; labeled keyboard-operable category and severity filters; shown and total counts; no-match message with clear-filters control; loading, error with retry, spirit-off prompt, and no-findings state ("No automated findings detected in this scan. This is not proof of accessibility." plus the human-judgment note)
-    - On an `AuditResult` error, the ledger shows a plain notice that the axe scan could not run (the `AuditError` message) together with `partialFindings` and the limitations note, offers a retry action, and hides the meter while the scan failed
+    - Numbered items matching `data-phantom-index`; labeled keyboard-operable category and severity filters; shown and total counts; no-match message with clear-filters control; loading, error (retry only for `timeout`, `frame-error`, or a rejected `analyze`; none for `axe-error`), spirit-off prompt, and no-findings state as a two-line state ("Automated checks found nothing here. Manual review is still needed." followed by the muted line "No automated findings detected in this scan. This is not proof of accessibility.", plus the human-judgment note)
+    - On an `AuditResult` error, the ledger shows a plain notice that the axe scan could not run (the `AuditError` message) together with `partialFindings` and the limitations note, and hides the meter while the scan failed. The retry action is shown only when the `AuditError` cause is `timeout` or `frame-error`, or when `analyze` itself rejected. For cause `axe-error` no retry action is shown and the notice keeps the existing message (other checks still ran; retrying will probably give the same result; simplifying the markup may help)
     - _Requirements: 6.11, 7.1, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 12.5, 12.7_
   - [x] 17.4 Wire the audit pipeline into the App
-    - Spirit Vision on: loading state, `analyze(previewDoc, stampedHtml, previewWidthPx)`, which creates the Audit_Frame for the scan and removes it afterwards; `applyOverlay`; ledger and meter update. Off: `clearOverlay` and hide Findings. Repeated scans clear first. Selecting a card calls `selectFinding` and `scrollIntoView` on the target. Analyzer, audit-frame, and frame-load errors surface as recoverable errors with retry
+    - Spirit Vision on: loading state, `analyze(previewDoc, stampedHtml, previewWidthPx)`, which creates the Audit_Frame for the scan and removes it afterwards; `applyOverlay`; ledger and meter update. Off: `clearOverlay` and hide Findings. Repeated scans clear first. Selecting a card calls `selectFinding` and `scrollIntoView` on the target. Analyzer, audit-frame, and frame-load errors surface as recoverable errors with retry where retry can help
     - Once the UI imports the audit adapter, re-run the dist checks: axe is in the single main JS bundle via ?raw, no extra chunks, and grep dist for http:// and https:// and explain every hit.
     - _Requirements: 2.22, 2.23, 6.3, 6.4, 6.9, 7.2, 7.3, 7.11, 7.12, 12.4_
   - [x] 17.5 Write UI tests for the ledger and audit flow
-    - Switch on exposes numbered Findings and off hides them (with `analyze` stubbed); selection calls `scrollIntoView` (mocked) and sets `data-phantom-selected`; filters narrow the list with counts; `htmlSnippet` containing markup renders as text; copy button copies and confirms; loading, error, and no-findings states render; on an error result the notice with the `AuditError` message, the partial findings, the limitations note, and a retry action show and the meter is hidden; no dismiss, auto-fix, or undo control exists
+    - Switch on exposes numbered Findings and off hides them (with `analyze` stubbed); selection calls `scrollIntoView` (mocked) and sets `data-phantom-selected`; filters narrow the list with counts; `htmlSnippet` containing markup renders as text; copy button copies and confirms; loading, error, and no-findings states render; on an error result the notice with the `AuditError` message, the partial findings, the limitations note, and, for `timeout` or `frame-error`, a retry action show and the meter is hidden; retry is shown for `timeout` and `frame-error` and absent for `axe-error`, each tested; no dismiss, auto-fix, or undo control exists
     - _Requirements: 6.3, 6.11, 7.1, 7.2, 7.5, 7.6, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 7.14_
 
-- [ ] 18. Export button
-  - [ ] 18.1 Add the "Export Kiro requirements" button
+- [x] 18. Export button
+  - [x] 18.1 Add the "Export Kiro requirements" button
     - Calls `exportMarkdown` with the current Findings and document name, downloads `phantomdom-requirements.md` through a Blob URL created locally
     - _Requirements: 9.1, 9.2, 12.1_
-  - [ ] 18.2 Write UI test for the export action
+  - [x] 18.2 Write UI test for the export action
     - Activating the button produces a download named `phantomdom-requirements.md` with the exporter's text (mock `URL.createObjectURL` and anchor click)
     - _Requirements: 9.1, 9.2_
 
-- [ ] 19. Checkpoint - UI complete
+- [x] 19. Checkpoint - UI complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 20. Headless browser check: cross-realm and end-to-end audit

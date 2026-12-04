@@ -1,0 +1,25 @@
+.export-control {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  align-items: flex-start;
+}
+.export-control__button {
+  padding: 0.4rem 0.75rem;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  border: 1px solid var(--color-text-muted);
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+}
+.export-control__button[aria-disabled="true"] {
+  color: var(--color-text-muted);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+.export-control__reason {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}

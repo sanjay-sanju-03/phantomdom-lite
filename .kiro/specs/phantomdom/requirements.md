@@ -170,8 +170,8 @@ The application runs without a backend, login, LLM, or network request after loa
 9. WHEN the user changes a filter, THE Findings_Ledger SHALL show only matching Findings and display the count of shown and total Findings.
 10. IF no Finding matches the active filters, THEN THE Findings_Ledger SHALL display a message that no Findings match the filters and a control that clears them.
 11. WHILE an audit is running, THE Findings_Ledger SHALL display a loading state.
-12. IF an audit fails, THEN THE Findings_Ledger SHALL display the error message and a retry action.
-13. WHEN an audit completes with zero Findings, THE Findings_Ledger SHALL display "No automated findings detected in this scan. This is not proof of accessibility." and a note that automated checks miss issues requiring human judgment.
+12. IF an audit fails, THEN THE Findings_Ledger SHALL display the error message, and SHALL display a retry action only WHEN the failure cause is `timeout` or `frame-error` or the analysis itself was rejected, and no retry action WHEN the failure cause is `axe-error`.
+13. WHEN an audit completes with zero Findings, THE Findings_Ledger SHALL display "Automated checks found nothing here. Manual review is still needed." followed by the muted line "No automated findings detected in this scan. This is not proof of accessibility." and a note that automated checks miss issues requiring human judgment.
 14. THE Findings_Ledger SHALL provide no dismiss control, no automatic fix control, and no undo control.
 
 ### Requirement 8: Illustrative Meter

@@ -101,7 +101,6 @@ try {
   exitCode = 1;
 } finally {
   killTree();
-  await sleep(500);
-  try { rmSync(profile, { recursive: true, force: true }); } catch { /* best effort */ }
+  for (let i = 0; i < 10; i++) { await sleep(500); try { rmSync(profile, { recursive: true, force: true }); break; } catch { /* browser still releasing files */ } }
 }
 process.exit(exitCode);

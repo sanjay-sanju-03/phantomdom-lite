@@ -118,7 +118,7 @@ describe("FindingsLedger", () => {
     expect(screen.getByText("0 of 100")).toBeTruthy();
   });
 
-  it("on error shows the message, partial findings, limitations note and Retry, and hides the meter", async () => {
+  it("on error (timeout) shows the message, partial findings, limitations note and Retry, and hides the meter", async () => {
     const user = userEvent.setup();
     const onRetry = vi.fn();
     renderLedger(
@@ -138,6 +138,34 @@ describe("FindingsLedger", () => {
     expect(screen.queryByText("Haunt Meter")).toBeNull();
     await user.click(within(alert).getByRole("button", { name: "Retry" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["timeout", "frame-error"] as const)("shows Retry for cause %s", (cause) => {
+    renderLedger({ status: "error", error: { stage: "axe", cause, message: "Failed." }, partialFindings: [] });
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+
+  it("shows Retry when analyze itself rejected", () => {
+    renderLedger({
+      status: "error",
+      error: { stage: "axe", cause: "axe-error", message: "Stopped." },
+      partialFindings: [],
+      analyzeRejected: true,
+    });
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+
+  it("shows no Retry for axe-error but keeps message, partial findings, limitations note and hidden meter", () => {
+    renderLedger({
+      status: "error",
+      error: { stage: "axe", cause: "axe-error", message: "Axe failed on this page." },
+      partialFindings: [FINDINGS[2]],
+    });
+    expect(screen.getByText(/Axe failed on this page\./).closest('[role="alert"]')).not.toBeNull();
+    expect(screen.queryByRole("button", { name: /retry/i })).toBeNull();
+    expect(screen.getAllByRole("listitem").length).toBeGreaterThan(0);
+    expect(screen.getByText(LIMITATIONS_NOTE)).toBeTruthy();
+    expect(screen.queryByText("Haunt Meter")).toBeNull();
   });
 
   it("on error without partial findings still shows the notice, retry and limitations note", () => {

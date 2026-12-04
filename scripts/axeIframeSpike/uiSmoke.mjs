@@ -2,7 +2,8 @@
 // Usage: node scripts/axeIframeSpike/uiSmoke.mjs "<chrome exe>" http://localhost:4173/ <outPrefix>
 // Writes <outPrefix>.json, <outPrefix>-1280.png and <outPrefix>-600.png. Kills only the browser tree it started (by PID).
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -37,7 +38,7 @@ try {
   await new Promise((res, rej) => { bws.onopen = res; bws.onerror = rej; });
   const bpending = new Map(); let bid = 1;
   bws.onmessage = (m) => { const msg = JSON.parse(m.data); if (msg.id && bpending.has(msg.id)) { bpending.get(msg.id)(msg); bpending.delete(msg.id); } };
-  const bsend = (method) => new Promise((res) => { const id = bid++; bpending.set(id, res); bws.send(JSON.stringify({ id, method })); });
+  const bsend = (method, params = {}) => new Promise((res) => { const id = bid++; bpending.set(id, res); bws.send(JSON.stringify({ id, method, params })); });
   realBrowserPid = (await bsend("SystemInfo.getProcessInfo")).result?.processInfo?.find((p) => p.type === "browser")?.id;
 
   const ws = new WebSocket(target.webSocketDebuggerUrl);
@@ -170,6 +171,35 @@ try {
   await setSwitch(true); await waitFor(settled, 30000); await sleep(500);
   sv.finalState = { ledger: await evaluate(ledger), preview: await evaluate(phantomAttrs), bodyBannedPhrases: await evaluate("/page is accessible|fake countdown|illegal|deceptive intent/i.test(document.body.textContent)") };
   result.checks.spiritVision = sv;
+  // 3c. Export (Spirit Vision is on for Grimmart here)
+  const dlDir = mkdtempSync(join(tmpdir(), "phantom-export-"));
+  await bsend("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: dlDir, eventsEnabled: false });
+  const exp = {};
+  exp.buttonBefore = await evaluate(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Export Kiro requirements'); return b ? { ariaDisabled: b.getAttribute('aria-disabled'), described: document.getElementById(b.getAttribute('aria-describedby') || '')?.textContent ?? null } : null; })()`);
+  const takeDownload = async () => {
+    await evaluate("[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Export Kiro requirements').click(); true");
+    for (let i = 0; i < 40; i++) { const f = readdirSync(dlDir).filter((n) => !n.endsWith(".crdownload")); if (f.length) { await sleep(300); const file = join(dlDir, f[0]); const buf = readFileSync(file); rmSync(file); return { name: f[0], buf }; } await sleep(250); }
+    return null;
+  };
+  const d1 = await takeDownload(); const d2 = await takeDownload();
+  if (d1) {
+    const text = d1.buf.toString("utf8");
+    exp.fileName = d1.name; exp.bytes = d1.buf.length; exp.sha256 = createHash("sha256").update(d1.buf).digest("hex");
+    exp.second = d2 ? { name: d2.name, sha256: createHash("sha256").update(d2.buf).digest("hex"), identical: Buffer.compare(d1.buf, d2.buf) === 0 } : null;
+    exp.first40Lines = text.split("\n").slice(0, 40);
+    exp.hasLimitationsNote = text.includes("Automated checks miss issues that need human judgment.") && text.includes("not a full accessibility or legal compliance assessment");
+    exp.mimicDisclaimerCount = text.split("Possible pattern: heuristic, verify manually.").length - 1;
+    exp.mimicRuleHeadings = (text.match(/phantom-[a-z-]+/g) ?? []).filter((v, i, a) => a.indexOf(v) === i);
+    const sections = text.split(/\n(?=### R\d+\.)/).slice(1); const mimicSections = sections.filter((s) => s.includes("Category: mimic")); exp.mimicRequirements = { total: mimicSections.length, withDisclaimer: mimicSections.filter((s) => s.includes("Possible pattern: heuristic, verify manually.")).length };
+    exp.bannedPhrases = /page is accessible|fake countdown|illegal|deceptive intent/i.test(text);
+    exp.distinctRuleIds = new Set(text.match(/`[a-z][a-z-]+`/g) ?? []).size;
+  } else exp.noDownload = true;
+  try { rmSync(dlDir, { recursive: true, force: true }); } catch { /* best effort */ }
+  result.checks.export = exp;
+  // select card 1 so the screenshots show a selected finding
+  await evaluate("document.querySelector('.finding-card__select').click(); true");
+  await sleep(1000);
+  result.checks.selectedForShots = await evaluate("({ selectedInPreview: document.querySelector('iframe[title=\"Sanitized static preview\"]').contentDocument.querySelectorAll('[data-phantom-selected]').length, pressed: document.querySelectorAll('.finding-card__select[aria-pressed=true]').length })");
   // 4. screenshots
   for (const w of [1280, 600]) {
     await send("Emulation.setDeviceMetricsOverride", { width: w, height: 900, deviceScaleFactor: 1, mobile: false });
@@ -191,8 +221,7 @@ try {
   exitCode = 1;
 } finally {
   killTree();
-  await sleep(500);
-  try { rmSync(profile, { recursive: true, force: true }); } catch { /* best effort */ }
+  for (let i = 0; i < 10; i++) { await sleep(500); try { rmSync(profile, { recursive: true, force: true }); break; } catch { /* browser still releasing files */ } }
 }
 writeFileSync(`${outPrefix}.json`, JSON.stringify(result, null, 2));
 console.log(`done exit=${exitCode}`);

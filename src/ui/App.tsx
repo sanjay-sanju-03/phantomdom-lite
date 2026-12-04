@@ -10,6 +10,7 @@ import { useOverlay } from "./useOverlay";
 import { analyze } from "../engine/analyze";
 import type { AuditError, AuditResult, LocatedFinding } from "../engine/types";
 import { FindingsLedger, type LedgerState } from "./FindingsLedger";
+import { ExportButton } from "./ExportButton";
 import { submitPastedHtml, type SubmitResult } from "./documentInput";
 
 export interface PreparedDocument {
@@ -117,7 +118,7 @@ const SCANNING: LedgerState = { status: "scanning" };
 
 const SCAN_FAILED: AuditError = {
   stage: "axe",
-  cause: "frame-error",
+  cause: "axe-error",
   message: "The scan stopped unexpectedly. Results may be incomplete. Try again.",
 };
 const OVERLAY_FAILED: AuditError = {
@@ -208,7 +209,7 @@ export function App({ analyzeFn = analyze }: AppProps = {}) {
         if (current) setScan({ revision, state: toLedgerState(result) });
       },
       () => {
-        if (current) setScan({ revision, state: { status: "error", error: SCAN_FAILED, partialFindings: [] } });
+        if (current) setScan({ revision, state: { status: "error", error: SCAN_FAILED, partialFindings: [], analyzeRejected: true } });
       },
     );
     return () => {
@@ -330,6 +331,11 @@ export function App({ analyzeFn = analyze }: AppProps = {}) {
                 setOverlayFailed(false);
                 setRetryTick((n) => n + 1);
               }}
+            />
+            <ExportButton
+              state={ledgerState}
+              spiritOn={spiritOn}
+              documentName={document?.name ?? "No document"}
             />
             <OverlayBoundary key={`${retryTick}-${document?.revision ?? 0}-${spiritOn}`} onError={() => setOverlayFailed(true)}>
               <OverlayController

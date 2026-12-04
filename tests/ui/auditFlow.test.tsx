@@ -314,6 +314,42 @@ describe("scan states", () => {
     expect(ledgerError().textContent).toContain("Results may be incomplete");
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Haunt Meter" })).toBeNull();
+    expect(analyzeFn).toHaveBeenCalledTimes(1);
+
+    analyzeFn.mockImplementation(async (d) => ({ status: "success", findings: build(d, THREE) }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    });
+    expect(analyzeFn).toHaveBeenCalledTimes(2);
+    expect(cardTitles()).toHaveLength(3);
+  });
+
+  it("shows Retry for a frame-error result and reruns analyze", async () => {
+    const error: AuditError = { stage: "axe", cause: "frame-error", message: "The frame failed." };
+    const analyzeFn = vi.fn<AnalyzeFn>(async () => ({ status: "error", error, partialFindings: [] }));
+    await mount(analyzeFn);
+    await toggleSpirit();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    });
+    expect(analyzeFn).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows no Retry for an axe-error result, keeping the message, partial findings, note and hidden meter", async () => {
+    const error: AuditError = { stage: "axe", cause: "axe-error", message: "Axe could not scan this page." };
+    const analyzeFn = vi.fn<AnalyzeFn>(async (doc) => ({
+      status: "error",
+      error,
+      partialFindings: build(doc, [THREE[2]]),
+    }));
+    await mount(analyzeFn);
+    await toggleSpirit();
+    expect(ledgerError().textContent).toContain("Axe could not scan this page.");
+    expect(screen.queryByRole("button", { name: /retry/i })).toBeNull();
+    expect(cardTitles()).toEqual(["Extra option is pre-selected"]);
+    expect(hasText(LIMITATIONS_NOTE)).toBe(true);
+    expect(screen.queryByRole("heading", { name: "Haunt Meter" })).toBeNull();
+    expect(analyzeFn).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -466,12 +502,11 @@ describe("wording and controls", () => {
     expectCleanWording();
   });
 
-  it("has no dismiss, auto-fix, undo or export control and never calls window.alert", async () => {
+  it("has no dismiss, auto-fix or undo control and never calls window.alert", async () => {
     await mount(successOf(THREE));
     await toggleSpirit();
     const names = screen.getAllByRole("button").map((b) => b.textContent ?? "");
-    expect(screen.queryAllByRole("button", { name: /export/i })).toHaveLength(0);
-    expect(names.filter((n) => /dismiss|auto-?fix|undo|apply fix|export/i.test(n))).toEqual([]);
+    expect(names.filter((n) => /dismiss|auto-?fix|undo|apply fix/i.test(n))).toEqual([]);
     expect(alertSpy).not.toHaveBeenCalled();
   });
 });
