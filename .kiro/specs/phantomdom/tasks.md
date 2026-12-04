@@ -270,31 +270,31 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
     - Preview srcdoc contains the CSP; label text present; load failure shows retry and no Findings
     - _Requirements: 2.9, 2.10, 2.11, 2.12, 2.14, 2.15_
 
-- [ ] 16. Overlay and data-pd-id mapping
-  - [ ] 16.1 Implement `src/engine/overlay.ts`
+- [x] 16. Overlay and data-pd-id mapping
+  - [x] 16.1 Implement `src/engine/overlay.ts`
     - `clearOverlay`, `applyOverlay`, `selectFinding` as in the design. Elements are located by `doc.querySelector('[data-pd-id="<stampedId>"]')`, never by the axe `selector`; an unresolved ID is reported as a mapping error, not dropped
     - `data-phantom-category` and `data-phantom-index` on targets, exactly one scoped `<style>`, distinct outline style or shape plus text label per category (not color alone), `pointer-events: none` on decoration, single `data-phantom-selected`
     - Set and remove `data-phantom-category`, `data-phantom-index`, and `data-phantom-selected` with `Element.prototype.setAttribute.call` and `Element.prototype.removeAttribute.call`; locate elements with document-level `querySelector` on the preview document; never call methods or read named properties directly on pasted elements
     - `previewHandle` in App is currently discarded (`const [, setPreviewHandle]`); name it when consuming it.
     - _Requirements: 4.9, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9, 7.2, 7.3, 13.10_
-  - [ ] 16.2 Write unit tests for the overlay
+  - [x] 16.2 Write unit tests for the overlay
     - Repeated `applyOverlay` leaves one `<style>` and no stale attributes; `clearOverlay` removes all `data-phantom-*` but keeps `data-pd-id`; selection moves between elements; style contains `pointer-events: none` and a text label for each category; an unresolved `data-pd-id` is reported
     - Run `applyOverlay`, `clearOverlay`, and `selectFinding` on a document containing a form whose controls are named `getAttribute`, `setAttribute`, `removeAttribute`, `hasAttribute`, `querySelectorAll`, `matches`, `children`, and `attributes`; assert no throw and that `data-phantom-*` attributes are applied and removed correctly. jsdom does not implement named-property clobbering, so this is a regression test only and not proof of protection
     - _Requirements: 4.9, 6.4, 6.5, 6.6, 6.7, 6.9, 7.3_
-  - [ ] 16.3 Capture recorded axe result fixtures for the three samples
+  - [x] 16.3 Capture recorded axe result fixtures for the three samples
     - Use the DevTools-protocol runner (`scripts/axeIframeSpike/cdpRun.mjs` or a successor under `scripts/`) in headless Chrome and Edge to run the real Audit_Frame document for each sample, built from the same stamped HTML that `prepareDocument` produces, and save the raw per-node results as JSON fixtures under `tests/fixtures/`
     - Record the browser version and capture date in each fixture. Never write or fake fixture content by hand. If no browser is available, record the fixtures as "not captured" and do not proceed to 16.4 as if they existed
     - _Requirements: 13.10, 13.11_
-  - [ ] 16.4 Write mapping test against the recorded fixtures
+  - [x] 16.4 Write mapping test against the recorded fixtures
     - For each of the three samples, every `stampedId` in the recorded axe result resolves to exactly one element in the stamped preview document (`document.querySelectorAll('[data-pd-id="..."]').length === 1`), and `applyOverlay` places a `data-phantom-index` on that element
     - State in the test file header that the fixtures were captured through the DevTools-protocol runner, not Playwright
     - _Requirements: 13.10_
 
-- [ ] 17. Findings ledger, cards, meter, and audit wiring
-  - [ ] 17.1 Build `FindingCard`
+- [x] 17. Findings ledger, cards, meter, and audit wiring
+  - [x] 17.1 Build `FindingCard`
     - Category name with distinct icon, severity text, evidence and `htmlSnippet` rendered as text, plain-language impact, "Copy suggested fix" button that copies static text and confirms in text; no dismiss, auto-fix, or undo controls
     - _Requirements: 7.4, 7.5, 7.6, 7.14, 11.8_
-  - [ ] 17.2 Build `MeterDisplay`
+  - [x] 17.2 Build `MeterDisplay`
     - Value and label exposed as text: "Illustrative count and severity visualization, not a compliance or risk score." (superseded by the Haunt Meter bullets below; see the conflict note)
     - The visible name is "Haunt Meter", with the value shown as text such as "42 of 100". It is a weighted count of findings only, never labeled an accessibility score, risk rating, or compliance rating
     - Tooltip with EXACTLY this text: "A weighted count of findings. Not an accessibility score, and not a compliance or risk rating." It opens on hover and on keyboard focus (a focusable "What is this?" info button, or the meter itself), the trigger has `aria-describedby` pointing at the tooltip text, Escape dismisses it, and the text is available to assistive technology
@@ -302,15 +302,15 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
     - Component test: render the meter; assert the exact tooltip text appears on hover and on keyboard focus and is linked by `aria-describedby`; assert no element in the visible rendered text outside the tooltip contains "score" (case-insensitive); assert the meter is hidden while the axe scan failed
     - Conflict note: Requirement 8.4's current label wording ("Illustrative count and severity visualization, not a compliance or risk score.") conflicts with the new rule. `requirements.md` must be aligned after approval; it is not edited here
     - _Requirements: 8.4, 8.5_
-  - [ ] 17.3 Build `FindingsLedger`
+  - [x] 17.3 Build `FindingsLedger`
     - Numbered items matching `data-phantom-index`; labeled keyboard-operable category and severity filters; shown and total counts; no-match message with clear-filters control; loading, error with retry, spirit-off prompt, and no-findings state ("No automated findings detected in this scan. This is not proof of accessibility." plus the human-judgment note)
     - On an `AuditResult` error, the ledger shows a plain notice that the axe scan could not run (the `AuditError` message) together with `partialFindings` and the limitations note, offers a retry action, and hides the meter while the scan failed
     - _Requirements: 6.11, 7.1, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 12.5, 12.7_
-  - [ ] 17.4 Wire the audit pipeline into the App
+  - [x] 17.4 Wire the audit pipeline into the App
     - Spirit Vision on: loading state, `analyze(previewDoc, stampedHtml, previewWidthPx)`, which creates the Audit_Frame for the scan and removes it afterwards; `applyOverlay`; ledger and meter update. Off: `clearOverlay` and hide Findings. Repeated scans clear first. Selecting a card calls `selectFinding` and `scrollIntoView` on the target. Analyzer, audit-frame, and frame-load errors surface as recoverable errors with retry
     - Once the UI imports the audit adapter, re-run the dist checks: axe is in the single main JS bundle via ?raw, no extra chunks, and grep dist for http:// and https:// and explain every hit.
     - _Requirements: 2.22, 2.23, 6.3, 6.4, 6.9, 7.2, 7.3, 7.11, 7.12, 12.4_
-  - [ ] 17.5 Write UI tests for the ledger and audit flow
+  - [x] 17.5 Write UI tests for the ledger and audit flow
     - Switch on exposes numbered Findings and off hides them (with `analyze` stubbed); selection calls `scrollIntoView` (mocked) and sets `data-phantom-selected`; filters narrow the list with counts; `htmlSnippet` containing markup renders as text; copy button copies and confirms; loading, error, and no-findings states render; on an error result the notice with the `AuditError` message, the partial findings, the limitations note, and a retry action show and the meter is hidden; no dismiss, auto-fix, or undo control exists
     - _Requirements: 6.3, 6.11, 7.1, 7.2, 7.5, 7.6, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 7.14_
 

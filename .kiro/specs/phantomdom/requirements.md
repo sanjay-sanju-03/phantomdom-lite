@@ -183,7 +183,7 @@ The application runs without a backend, login, LLM, or network request after loa
 1. THE Meter SHALL produce an integer score from 0 to 100 inclusive for any list of Findings.
 2. WHEN the list of Findings is empty, THE Meter SHALL produce a score of 0.
 3. WHEN a Finding is added to a list, THE Meter SHALL produce a score greater than or equal to the score of the original list.
-4. THE PhantomDOM SHALL label the Meter "Illustrative count and severity visualization, not a compliance or risk score."
+4. THE PhantomDOM SHALL label the Meter "Haunt Meter", SHALL show its value as text in the form "42 of 100", and SHALL show on hover and on keyboard focus the tooltip text "A weighted count of findings. Not an accessibility score, and not a compliance or risk rating.", and the word "score" SHALL appear in visible UI text only inside that tooltip sentence.
 5. THE Meter SHALL expose its value and label to assistive technology as text.
 6. THE Meter SHALL be calculated from observed Findings only.
 

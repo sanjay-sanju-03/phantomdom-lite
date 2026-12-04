@@ -97,3 +97,16 @@
   - Diagnostic variants (not production): sandbox only (no CSP): 3 requests arrived (the remote image and both CSS backgrounds), no script request arrived; CSP only (no sandbox attribute): 0 arrived, the CSP blocked the inline script, the inline handler and the three image and CSS requests; neither control: 7 requests arrived (script fetch, script image, script beacon, image, both CSS backgrounds, handler), which shows the listener receives requests.
   - Result: enforced for these payloads in Chrome 158. Not measured: other payload types (for example `<link>`, `@font-face`, iframes, form posts), Edge, other browsers.
 - No process with `spike-profile-` remained after any run; the preview server, the probe dev server and the listener were stopped.
+
+### Overlay, findings ledger, Haunt Meter, scan wiring (tasks 16 and 17)
+
+Measured in headless Chrome 158.0.8127.108 against `vite preview` of the production build, driven over the DevTools protocol (`scripts/axeIframeSpike/uiSmoke.mjs`). Not run in a visible browser window, not run in Edge for the UI, no manual keyboard-only pass of the new ledger.
+
+- Spirit Vision on, real hidden audit frame: Grimmart Checkout 10 ledger items (10 elements with `data-phantom-index` in the preview, Haunt Meter 86 of 100), Moonlit Signup 7 items (7 elements, 87 of 100), Lantern Books 0 items with the empty text "Automated checks found nothing here. Manual review is still needed." A pasted tiny document gave 1 item.
+- Selecting the last item set exactly one `data-phantom-selected` and `aria-pressed` on one card. Grimmart scrolled the preview from 0 to 200 px, Moonlit from 0 to 3 px (target already near view; the in-viewport check passed, the scroll distance is weak evidence there).
+- Spirit Vision off: 0 `data-phantom-*` attributes, 0 overlay style elements, and the preview document HTML equal to its pre-overlay HTML for all three samples and the pasted document.
+- 0 console errors or warnings, 0 exceptions, 4 requests (all local or `data:`), no visible text matching "page is accessible", "fake countdown", "illegal" or "deceptive intent".
+- Recorded axe fixtures (`tests/fixtures/axe-*.{chrome,edge}.json`) were captured in Chrome 158 and Edge 159 by `fixturesProbe`, via the DevTools protocol, not Playwright. Grimmart 5 axe nodes, Moonlit 7, Lantern 0, identical in both browsers. The stamped-HTML hash from the browser matches the jsdom hash.
+- Build output: one JS file (about 984 KB, axe-core included through `?raw`) and one CSS file. No dynamic `import()`. Every `http(s)://` string in the bundle is an XML namespace, a license or documentation link, or React's error URL.
+- Incident: the temp drive filled up (`ENOSPC`) from leaked `spike-profile-*` directories (about 2 GB). The probe runners now delete their profile directory on exit.
+- Deviations: `impactFor` was added to `src/engine/fixes.ts` because findings carry no impact text. The empty state shows the user's sentence plus the spec sentence as a muted line.

@@ -1,0 +1,112 @@
+.finding-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: var(--color-surface-1);
+  border: 1px solid var(--color-border);
+  border-inline-start-width: 4px;
+  border-radius: 6px;
+  color: var(--color-text);
+}
+.finding-card--poltergeist {
+  border-inline-start-color: var(--color-poltergeist);
+  border-inline-start-style: solid;
+}
+.finding-card--banshee {
+  border-inline-start-color: var(--color-banshee);
+  border-inline-start-style: dashed;
+}
+.finding-card--mimic {
+  border-inline-start-color: var(--color-mimic);
+  border-inline-start-style: dotted;
+}
+.finding-card[data-selected="true"] {
+  background: var(--color-surface-2);
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+}
+.finding-card__select {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.finding-card__select[aria-pressed="true"] {
+  border-color: var(--color-text);
+}
+.finding-card__select:focus-visible,
+.finding-card__copy:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+.finding-card__ghost {
+  font-weight: 700;
+}
+.finding-card--poltergeist .finding-card__ghost {
+  color: var(--color-poltergeist);
+}
+.finding-card--banshee .finding-card__ghost {
+  color: var(--color-banshee);
+}
+.finding-card--mimic .finding-card__ghost {
+  color: var(--color-mimic);
+}
+.finding-card__glyph {
+  margin-inline-end: 0.25rem;
+}
+.finding-card__severity {
+  color: var(--color-text-muted);
+}
+.finding-card__title {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+.finding-card__disclaimer {
+  margin: 0;
+  color: var(--color-warning);
+  font-weight: 600;
+}
+.finding-card__text {
+  margin: 0;
+}
+.finding-card__label {
+  margin: 0.25rem 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+.finding-card__code {
+  margin: 0;
+  padding: 0.5rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.finding-card__copy {
+  align-self: flex-start;
+  padding: 0.4rem 0.75rem;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  border: 1px solid var(--color-text-muted);
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+}
+.finding-card__copy-status {
+  color: var(--color-success);
+}
+.finding-card__copy-error {
+  color: var(--color-mimic);
+}

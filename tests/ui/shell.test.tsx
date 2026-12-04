@@ -67,7 +67,7 @@ function expectCleanWording() {
 
 function setup() {
   const user = userEvent.setup();
-  const view = render(<App />);
+  const view = render(<App analyzeFn={() => Promise.resolve({ status: "success", findings: [] })} />);
   const screen = within(document.body);
   return { user, view, screen };
 }
@@ -394,9 +394,8 @@ describe("Spirit Vision switch", () => {
     expect(sw().getAttribute("aria-checked")).toBe("true");
     expect(sw().textContent).toBe("Spirit Vision: On");
     expect(screen.getByRole("switch", { name: "Spirit Vision: On" })).toBe(sw());
-    expect(findings()).toContain("Spirit Vision is on");
+    await screen.findByText(/No automated findings detected/);
     expect(findings()).not.toBe(offText);
-    expect(findings()).not.toMatch(/scanned|found|detected|no automated findings/i);
 
     await user.keyboard("{Enter}");
     expect(sw().getAttribute("aria-checked")).toBe("false");

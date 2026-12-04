@@ -1,0 +1,11 @@
+{
+  "sampleId": "lantern-books",
+  "browser": "edge",
+  "browserVersion": "Browser: Edg/159.0.4402.36",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+  "capturedAt": "2026-12-04T16:48:31.849Z",
+  "capturedWith": "scripts/axeIframeSpike/fixturesProbe.js via cdpRun.mjs (DevTools protocol, not Playwright)",
+  "stampedHtmlSha256": "800ffe0c8abbc9f12ebb88cd7e703f1d98693fe18ab25886cadc6bc74543f55f",
+  "stampedHtmlLength": 4302,
+  "nodes": []
+}

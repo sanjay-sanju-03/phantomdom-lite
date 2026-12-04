@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { prepareDocument } from "../engine/sanitize";
 import { DEFAULT_SAMPLE_ID, getSample, type Sample } from "../samples";
 import { InputPanel } from "./InputPanel";
@@ -6,6 +6,10 @@ import { Notice } from "./Notice";
 import { PasteDialog } from "./PasteDialog";
 import { PreviewFrame, type PreviewHandle } from "./PreviewFrame";
 import { SpiritVisionSwitch } from "./SpiritVisionSwitch";
+import { useOverlay } from "./useOverlay";
+import { analyze } from "../engine/analyze";
+import type { AuditError, AuditResult, LocatedFinding } from "../engine/types";
+import { FindingsLedger, type LedgerState } from "./FindingsLedger";
 import { submitPastedHtml, type SubmitResult } from "./documentInput";
 
 export interface PreparedDocument {
@@ -42,10 +46,6 @@ function sampleFailureMessage(id: Sample["id"], hasPrevious: boolean): string {
 
 const SPIRIT_OFF_INSTRUCTION =
   "Switch on Spirit Vision to scan the preview for accessibility issues and possible dark patterns. Results appear here, and automated checks cannot judge everything.";
-
-/** Interim text shown while Spirit Vision is on; task 17 replaces it with the real findings ledger. */
-const SPIRIT_ON_INTERIM_MESSAGE =
-  "Spirit Vision is on. The scan will run here once the findings ledger is connected.";
 
 function BrandMark() {
   return (
@@ -105,7 +105,61 @@ function initialState(): { document: PreparedDocument | null; notice: NoticeStat
   return { document: null, notice: { message: sampleFailureMessage(sample.id, false), retrySampleId: sample.id } };
 }
 
-export function App() {
+/** Scan function used by the App. Tests pass a stub; production uses the real `analyze`. */
+export type AnalyzeFn = (previewDoc: Document, stampedHtml: string, previewWidthPx: number) => Promise<AuditResult>;
+
+export interface AppProps {
+  analyzeFn?: AnalyzeFn;
+}
+
+const IDLE: LedgerState = { status: "idle" };
+const SCANNING: LedgerState = { status: "scanning" };
+
+const SCAN_FAILED: AuditError = {
+  stage: "axe",
+  cause: "frame-error",
+  message: "The scan stopped unexpectedly. Results may be incomplete. Try again.",
+};
+const OVERLAY_FAILED: AuditError = {
+  stage: "frame-load",
+  cause: "frame-error",
+  message: "The outlines could not be drawn on the preview. Try again.",
+};
+
+function toLedgerState(result: AuditResult): LedgerState {
+  return result.status === "success"
+    ? { status: "success", findings: result.findings }
+    : { status: "error", error: result.error, partialFindings: result.partialFindings };
+}
+
+/** Catches errors thrown while the overlay effect runs (for example a missing design token) and reports them once. */
+class OverlayBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onError();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/** Renders nothing. Applies the overlay to the preview document through `useOverlay`. */
+function OverlayController(props: {
+  handle: PreviewHandle | null;
+  findings: readonly LocatedFinding[];
+  selectedIndex: number | null;
+  enabled: boolean;
+}) {
+  useOverlay(props.handle, props.findings, props.selectedIndex, props.enabled);
+  return null;
+}
+
+const NO_FINDINGS: readonly LocatedFinding[] = [];
+
+export function App({ analyzeFn = analyze }: AppProps = {}) {
   const [initial] = useState(initialState);
   const [document, setDocument] = useState<PreparedDocument | null>(initial.document);
   const [notice, setNotice] = useState<NoticeState | null>(initial.notice);
@@ -116,9 +170,68 @@ export function App() {
   const selectRef = useRef<HTMLSelectElement>(null);
   const wasOpen = useRef(false);
   /** Live preview frame handle. Null until the frame loads, and again after a new revision or a failure. Tasks 16 and 17 read it. */
-  const [, setPreviewHandle] = useState<PreviewHandle | null>(null);
-  const handlePreviewReady = useCallback((handle: PreviewHandle) => setPreviewHandle(handle), []);
-  const handlePreviewLost = useCallback(() => setPreviewHandle(null), []);
+  const [preview, setPreview] = useState<{ handle: PreviewHandle; revision: number } | null>(null);
+  const revisionRef = useRef(document?.revision ?? 0);
+  revisionRef.current = document?.revision ?? 0;
+  const handlePreviewReady = useCallback(
+    (handle: PreviewHandle) => setPreview({ handle, revision: revisionRef.current }),
+    [],
+  );
+  const handlePreviewLost = useCallback(() => setPreview(null), []);
+  // A handle from an older revision is never used: the frame for the new revision has not loaded yet.
+  const previewHandle = preview !== null && preview.revision === document?.revision ? preview.handle : null;
+
+  const analyzeRef = useRef(analyzeFn);
+  analyzeRef.current = analyzeFn;
+  const [scan, setScan] = useState<{ revision: number; state: LedgerState }>({ revision: 0, state: IDLE });
+  const [retryTick, setRetryTick] = useState(0);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [overlayFailed, setOverlayFailed] = useState(false);
+
+  // One scan per (Spirit Vision on, document revision, loaded frame, retry). The cleanup marks a scan stale, so a
+  // result that arrives after a change or after Spirit Vision is turned off is discarded, and a later scan wins.
+  useEffect(() => {
+    setSelectedId(null);
+    setOverlayFailed(false);
+    if (!spiritOn || document === null || previewHandle === null) return undefined;
+    const revision = document.revision;
+    let current = true;
+    setScan({ revision, state: SCANNING });
+    let pending: Promise<AuditResult>;
+    try {
+      pending = Promise.resolve(analyzeRef.current(previewHandle.document, document.stampedHtml, previewHandle.getWidthPx()));
+    } catch (error) {
+      pending = Promise.reject(error);
+    }
+    pending.then(
+      (result) => {
+        if (current) setScan({ revision, state: toLedgerState(result) });
+      },
+      () => {
+        if (current) setScan({ revision, state: { status: "error", error: SCAN_FAILED, partialFindings: [] } });
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [spiritOn, document, previewHandle, retryTick]);
+
+  const scanState: LedgerState = spiritOn && document !== null && scan.revision === document.revision ? scan.state : IDLE;
+  const ledgerState: LedgerState = overlayFailed
+    ? { status: "error", error: OVERLAY_FAILED, partialFindings: [] }
+    : scanState;
+  const overlayFindings: readonly LocatedFinding[] = overlayFailed
+    ? NO_FINDINGS
+    : scanState.status === "success"
+      ? scanState.findings
+      : scanState.status === "error"
+        ? scanState.partialFindings
+        : NO_FINDINGS;
+  // Findings that share an element share its overlay index, which is the first finding on that element.
+  const selectedFinding = overlayFindings.find((l) => l.finding.id === selectedId);
+  const selectedIndex = selectedFinding
+    ? overlayFindings.findIndex((l) => l.stampedId === selectedFinding.stampedId) + 1
+    : null;
 
   // The page behind the dialog is inert while it is open; focus returns to the trigger on close.
   useEffect(() => {
@@ -207,10 +320,26 @@ export function App() {
             <PreviewPanelBody document={document} onReady={handlePreviewReady} onLost={handlePreviewLost} />
           </section>
           <div className="divider" aria-hidden="true" />
-          <section className="panel findings-panel" aria-labelledby="findings-heading">
-            <h2 id="findings-heading">Findings</h2>
-            <p className="instruction">{spiritOn ? SPIRIT_ON_INTERIM_MESSAGE : SPIRIT_OFF_INSTRUCTION}</p>
-          </section>
+          <div className="panel findings-panel">
+            {spiritOn ? null : <p className="instruction">{SPIRIT_OFF_INSTRUCTION}</p>}
+            <FindingsLedger
+              state={ledgerState}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              onRetry={() => {
+                setOverlayFailed(false);
+                setRetryTick((n) => n + 1);
+              }}
+            />
+            <OverlayBoundary key={`${retryTick}-${document?.revision ?? 0}-${spiritOn}`} onError={() => setOverlayFailed(true)}>
+              <OverlayController
+                handle={previewHandle}
+                findings={overlayFindings}
+                selectedIndex={selectedIndex}
+                enabled={spiritOn}
+              />
+            </OverlayBoundary>
+          </div>
         </div>
       </main>
       <footer className="app-footer">

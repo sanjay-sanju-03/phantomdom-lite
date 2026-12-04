@@ -683,6 +683,128 @@
         "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
         "timestamp": 1796399367912
       }
+    ],
+    "16.1 Implement `src/engine/overlay.ts`": [
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796401460969
+      },
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796401878317
+      }
+    ],
+    "16.2 Write unit tests for the overlay": [
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796401879969
+      },
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796402576470
+      }
+    ],
+    "16.3 Capture recorded axe result fixtures for the three samples": [
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796402576968
+      },
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796402945512
+      }
+    ],
+    "16.4 Write mapping test against the recorded fixtures": [
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796402946094
+      },
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796403090602
+      }
+    ],
+    "16. Overlay and data-pd-id mapping": [
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796403090932
+      }
+    ],
+    "17.1 Build `FindingCard`": [
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796403106467
+      },
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796403242632
+      }
+    ],
+    "17.2 Build `MeterDisplay`": [
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796403107029
+      },
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796403243074
+      }
+    ],
+    "17.3 Build `FindingsLedger`": [
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796403243880
+      },
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796403404828
+      }
+    ],
+    "17.4 Wire the audit pipeline into the App": [
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796403405330
+      },
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796403844804
+      }
+    ],
+    "17.5 Write UI tests for the ledger and audit flow": [
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796403845102
+      },
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796404333519
+      }
+    ],
+    "17. Findings ledger, cards, meter, and audit wiring": [
+      {
+        "executionId": "4b2415cd-d88c-436e-ba32-4bba6431fbca",
+        "chatSessionId": "sess_a3570277-f5e2-4334-a17f-299b6fe9a706",
+        "timestamp": 1796404333743
+      }
     ]
   }
 }

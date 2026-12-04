@@ -6,7 +6,7 @@
 // Exit code: 0 done, 2 page never reported "done", 1 runner failure.
 // Cleanup: kills ONLY the browser process tree this script started, by PID (taskkill /PID <pid> /T /F on Windows).
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -101,5 +101,7 @@ try {
   exitCode = 1;
 } finally {
   killTree();
+  await sleep(500);
+  try { rmSync(profile, { recursive: true, force: true }); } catch { /* best effort */ }
 }
 process.exit(exitCode);

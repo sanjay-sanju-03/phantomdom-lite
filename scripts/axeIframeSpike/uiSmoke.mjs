@@ -2,7 +2,7 @@
 // Usage: node scripts/axeIframeSpike/uiSmoke.mjs "<chrome exe>" http://localhost:4173/ <outPrefix>
 // Writes <outPrefix>.json, <outPrefix>-1280.png and <outPrefix>-600.png. Kills only the browser tree it started (by PID).
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -123,6 +123,53 @@ try {
   await evaluate("(() => { const s = document.querySelector('#sample-select'); const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; setter.call(s, 'grimmart-checkout'); s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()");
   await sleep(1500);
 
+  // 3b. Spirit Vision end to end (real audit frame in the built UI)
+  const FR = `document.querySelector('iframe[title="Sanitized static preview"]')`;
+  const setSample = async (id) => { const rev = await evaluate("document.querySelector('[data-revision]').getAttribute('data-revision')"); await evaluate(`(() => { const s = document.querySelector('#sample-select'); const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; setter.call(s, '${id}'); s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`); await waitFor(`document.querySelector('[data-revision]').getAttribute('data-revision') !== '${rev}'`, 15000); await waitFor(`(() => { const f = ${FR}; return !!(f && f.contentDocument && f.contentDocument.readyState === 'complete' && f.contentDocument.body && f.contentDocument.body.children.length > 0); })()`, 15000); await sleep(400); };
+  const setSwitch = async (on) => { const cur = await evaluate("document.querySelector('[role=switch]').getAttribute('aria-checked')"); if ((cur === "true") !== on) await evaluate("document.querySelector('[role=switch]').click(); true"); };
+  const settled = `!!document.querySelector('.findings-ledger__list, .findings-ledger__empty, .findings-ledger__error')`;
+  const phantomAttrs = `(() => { const d = ${FR}.contentDocument; let n = 0; for (const e of d.querySelectorAll('*')) for (const a of e.attributes) if (a.name.startsWith('data-phantom')) n++; return { attrs: n, styles: d.querySelectorAll('style[data-phantom-style], style[id*=phantom]').length, elements: d.querySelectorAll('[data-phantom-index]').length }; })()`;
+  const ledger = `(() => { const cards = [...document.querySelectorAll('.finding-card')]; return { cards: cards.length, ghosts: cards.map((c) => c.querySelector('.finding-card__ghost').textContent.trim()), emptyText: document.querySelector('.findings-ledger__empty .findings-ledger__message')?.textContent ?? null, error: document.querySelector('.findings-ledger__error')?.textContent ?? null, meter: document.body.textContent.match(/\\d+ of 100/)?.[0] ?? null }; })()`;
+  const sv = {};
+  await setSwitch(false); await setSample("grimmart-checkout");
+  const pristine = await evaluate(`${FR}.contentDocument.documentElement.outerHTML`);
+  sv.pristineAttrs = await evaluate(phantomAttrs);
+  for (const [id, label] of [["grimmart-checkout", "grimmart"], ["moonlit-signup", "moonlit"], ["lantern-books", "lantern"]]) {
+    await setSwitch(false); await setSample(id);
+    const basePre = await evaluate(`${FR}.contentDocument.documentElement.outerHTML`);
+    await setSwitch(true);
+    const ok = await waitFor(settled, 30000);
+    const r = { settled: ok, ledger: await evaluate(ledger), preview: await evaluate(phantomAttrs) };
+    if (r.ledger.cards > 0) {
+      const lastIdx = r.ledger.cards;
+      const sel = await evaluate(`(() => { const f = ${FR}; const d = f.contentDocument; const w = f.contentWindow; const y0 = w.scrollY; const btns = document.querySelectorAll('.finding-card__select'); btns[btns.length - 1].click(); return y0; })()`);
+      await sleep(1200);
+      r.select = await evaluate(`(() => { const f = ${FR}; const d = f.contentDocument; const w = f.contentWindow; const el = d.querySelectorAll('[data-phantom-selected]'); const rect = el[0]?.getBoundingClientRect(); return { selectedCount: el.length, selectedIndex: el[0]?.getAttribute('data-phantom-index') ?? null, listIndexClicked: ${lastIdx}, pressed: document.querySelectorAll('.finding-card__select[aria-pressed=true]').length, scrollYBefore: ${sel}, scrollY: w.scrollY, targetInViewport: rect ? rect.bottom > 0 && rect.top < w.innerHeight : null, innerHeight: w.innerHeight }; })()`);
+    }
+    await setSwitch(false);
+    await sleep(500);
+    r.afterOff = { phantom: await evaluate(phantomAttrs), documentEqualsPreOverlay: (await evaluate(`${FR}.contentDocument.documentElement.outerHTML`)) === basePre, ledgerCards: await evaluate("document.querySelectorAll('.finding-card').length") };
+    sv[label] = r;
+  }
+  // pasted tiny document, Spirit Vision on
+  await setSwitch(false);
+  await evaluate("[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Paste HTML').click(); true");
+  await waitFor("!!document.querySelector('[role=dialog]')", 3000);
+  const revBefore = await evaluate("document.querySelector('[data-revision]').getAttribute('data-revision')");
+  await evaluate("(() => { const t = document.querySelector('#paste-text'); const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; setter.call(t, '<!doctype html><html lang=\"en\"><head><title>Tiny</title></head><body><main><h1>Tiny page</h1><button></button></main></body></html>'); t.dispatchEvent(new Event('input', { bubbles: true })); return true; })()");
+  await evaluate("[...document.querySelectorAll('[role=dialog] button')].find((b) => b.textContent.trim() === 'Preview this HTML').click(); true");
+  const pastedLoaded = await waitFor(`document.querySelector('[data-revision]').getAttribute('data-revision') !== '${revBefore}' && !document.querySelector('[role=dialog]')`, 15000);
+  await waitFor(`(() => { const f = ${FR}; return !!(f && f.contentDocument && f.contentDocument.title === 'Tiny' && f.contentDocument.readyState === 'complete'); })()`, 15000);
+  const tinyPre = await evaluate(`${FR}.contentDocument.documentElement.outerHTML`);
+  await setSwitch(true);
+  const tinySettled = await waitFor(settled, 30000);
+  sv.pasted = { pastedLoaded, settled: tinySettled, ledger: await evaluate(ledger), preview: await evaluate(phantomAttrs) };
+  await setSwitch(false); await sleep(500);
+  sv.pasted.afterOff = { phantom: await evaluate(phantomAttrs), documentEqualsPreOverlay: (await evaluate(`${FR}.contentDocument.documentElement.outerHTML`)) === tinyPre };
+  await setSample("grimmart-checkout");
+  await setSwitch(true); await waitFor(settled, 30000); await sleep(500);
+  sv.finalState = { ledger: await evaluate(ledger), preview: await evaluate(phantomAttrs), bodyBannedPhrases: await evaluate("/page is accessible|fake countdown|illegal|deceptive intent/i.test(document.body.textContent)") };
+  result.checks.spiritVision = sv;
   // 4. screenshots
   for (const w of [1280, 600]) {
     await send("Emulation.setDeviceMetricsOverride", { width: w, height: 900, deviceScaleFactor: 1, mobile: false });
@@ -130,7 +177,7 @@ try {
     const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
     const file = `${outPrefix}-${w}.png`;
     writeFileSync(file, Buffer.from(shot.result.data, "base64"));
-    result.checks["screenshot" + w] = { file, bytes: Buffer.from(shot.result.data, "base64").length, layout: await evaluate("(() => { const p = document.querySelector('.preview-panel').getBoundingClientRect(); const f = [...document.querySelectorAll('section.panel')][1].getBoundingClientRect(); return { previewLeft: Math.round(p.left), previewWidth: Math.round(p.width), findingsLeft: Math.round(f.left), findingsTop: Math.round(f.top), previewBottom: Math.round(p.bottom), horizontalScroll: document.documentElement.scrollWidth > document.documentElement.clientWidth }; })()") };
+    result.checks["screenshot" + w] = { file, bytes: Buffer.from(shot.result.data, "base64").length, layout: await evaluate("(() => { const p = document.querySelector('.preview-panel').getBoundingClientRect(); const f = document.querySelector('.findings-ledger').getBoundingClientRect(); return { previewLeft: Math.round(p.left), previewWidth: Math.round(p.width), findingsLeft: Math.round(f.left), findingsTop: Math.round(f.top), previewBottom: Math.round(p.bottom), horizontalScroll: document.documentElement.scrollWidth > document.documentElement.clientWidth }; })()") };
   }
   // late console/network snapshot
   result.checks.consoleFinal = { errorsAndWarnings: consoleMsgs.filter((c) => /error|warn/.test(c.type)), exceptions };
@@ -144,7 +191,12 @@ try {
   exitCode = 1;
 } finally {
   killTree();
+  await sleep(500);
+  try { rmSync(profile, { recursive: true, force: true }); } catch { /* best effort */ }
 }
 writeFileSync(`${outPrefix}.json`, JSON.stringify(result, null, 2));
 console.log(`done exit=${exitCode}`);
 process.exit(exitCode);
+
+
+

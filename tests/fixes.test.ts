@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FALLBACK_FIX, KNOWN_FIX_RULE_IDS, suggestedFixFor } from "../src/engine/fixes";
+import { FALLBACK_FIX, impactFor, KNOWN_FIX_RULE_IDS, KNOWN_IMPACT_RULE_IDS, suggestedFixFor } from "../src/engine/fixes";
 
 const REQUIRED_IDS = [
   "tabindex",
@@ -112,6 +112,29 @@ describe("fix library: determinism", () => {
   it("returns identical text on repeated calls", () => {
     for (const id of [...KNOWN_FIX_RULE_IDS, "unknown-rule", ""]) {
       expect(suggestedFixFor(id)).toBe(suggestedFixFor(id));
+    }
+  });
+});
+
+describe("impactFor", () => {
+  it("covers every rule ID that has a suggested fix", () => {
+    for (const id of KNOWN_FIX_RULE_IDS) {
+      expect(KNOWN_IMPACT_RULE_IDS).toContain(id);
+      expect(impactFor(id).length).toBeGreaterThan(20);
+    }
+  });
+  it("returns a generic fallback for unknown rules", () => {
+    expect(impactFor("no-such-rule")).toMatch(/harder to use/);
+  });
+  it("avoids compliance, accessibility-claim, and countdown wording", () => {
+    for (const id of [...KNOWN_FIX_RULE_IDS, "unknown"]) {
+      const text = impactFor(id);
+      expect(text).not.toMatch(/legal|complian|lawsuit|fake countdown|page is accessible/i);
+    }
+  });
+  it("marks dark-pattern impacts as heuristic", () => {
+    for (const id of DARK_PATTERN_IDS) {
+      expect(impactFor(id)).toMatch(/heuristic/);
     }
   });
 });

@@ -158,3 +158,48 @@ export const FALLBACK_FIX =
 export function suggestedFixFor(ruleId: string): string {
   return FIXES.get(ruleId) ?? FALLBACK_FIX;
 }
+
+const FALLBACK_IMPACT =
+  "This issue can make the page harder to use for some people, especially those who rely on a keyboard, a screen reader, or zoom. Check the evidence and test with the tools these people use.";
+const DARK_PATTERN_IMPACT_SUFFIX = " This is a heuristic signal only, so verify it manually before acting on it.";
+const IMPACTS: ReadonlyMap<string, string> = new Map<string, string>([
+  ["image-alt", "People who use a screen reader get no description of the image, so they may miss information it carries."],
+  ["label", "People who use a screen reader may not know what to enter in this field, and a missing label also shrinks the area that can be clicked."],
+  ["color-contrast", "Text with low contrast is hard to read for people with low vision, color vision differences, or a screen in bright light."],
+  ["button-name", "People who use a screen reader hear only \"button\" and cannot tell what it does."],
+  ["link-name", "People who use a screen reader cannot tell where the link goes, especially when links are read out as a list."],
+  ["html-has-lang", "Screen readers may use the wrong pronunciation rules, which makes spoken text hard to understand."],
+  ["document-title", "People who use a screen reader or many browser tabs cannot easily tell what this page is."],
+  ["input-image-alt", "People who use a screen reader cannot tell what this image button does."],
+  ["select-name", "People who use a screen reader may not know what the choices in this menu are for."],
+  ["aria-allowed-attr", "Assistive technology may announce wrong or confusing information about this element."],
+  ["aria-required-attr", "Assistive technology may not be able to describe the state or purpose of this element."],
+  ["aria-valid-attr", "Assistive technology ignores misspelled or unknown ARIA attributes, so the intended information is lost."],
+  ["aria-valid-attr-value", "Assistive technology may ignore or misread the attribute, so the element may be announced incorrectly."],
+  ["aria-roles", "Assistive technology cannot interpret an invalid role, so the element may be announced incorrectly."],
+  ["duplicate-id", "Labels, references, and skip links that rely on the id may point to the wrong element."],
+  ["landmark-one-main", "People who use a screen reader cannot jump straight to the main content."],
+  ["region", "People who use a screen reader may find it harder to move between parts of the page."],
+  ["page-has-heading-one", "People who use a screen reader may find it harder to tell what the page is about."],
+  ["heading-order", "People who navigate by headings may misread the page structure."],
+  ["empty-heading", "People who use a screen reader hear a heading with no text, which is confusing when navigating by headings."],
+  ["list", "Screen readers may announce the list incorrectly, for example with the wrong item count."],
+  ["listitem", "Screen readers may not announce this item as part of a list."],
+  ["meta-viewport", "People with low vision who need to zoom in may be unable to enlarge the page."],
+  ["tabindex", "The tab order can become unpredictable, so people who use a keyboard may reach controls in a confusing order."],
+  ["focus-order-semantics", "People who use a keyboard or screen reader may not understand that this element can be used."],
+  ["scrollable-region-focusable", "People who use only a keyboard may be unable to scroll this area and read what is in it."],
+  ["nested-interactive", "Screen readers and keyboards may not reach the inner control, so it may be unusable."],
+  ["frame-focusable-content", "People who use only a keyboard may be unable to reach controls inside this frame."],
+  ["accesskeys", "Duplicate keyboard shortcuts can trigger the wrong action or conflict with assistive technology."],
+  ["phantom-positive-tabindex", "People who use a keyboard may move through the page in an order that differs from the visual order."],
+  ["phantom-role-not-focusable", "People who use only a keyboard cannot reach this element, so they cannot use it."],
+  ["phantom-prechecked-optin", "People may agree to something without noticing, because the option is already selected." + DARK_PATTERN_IMPACT_SUFFIX],
+  ["phantom-confirm-shaming", "Guilt-inducing wording can pressure people into a choice they would not otherwise make." + DARK_PATTERN_IMPACT_SUFFIX],
+  ["phantom-urgency-cue", "Urgency or scarcity wording can push people to decide quickly. Whether it is accurate needs a human check." + DARK_PATTERN_IMPACT_SUFFIX],
+]);
+export const KNOWN_IMPACT_RULE_IDS: readonly string[] = Array.from(IMPACTS.keys());
+/** Static plain-language impact text, looked up by rule ID. */
+export function impactFor(ruleId: string): string {
+  return IMPACTS.get(ruleId) ?? FALLBACK_IMPACT;
+}
