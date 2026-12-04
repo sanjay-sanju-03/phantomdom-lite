@@ -255,7 +255,7 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
     - Sample selection changes the document; paste dialog opens, validates, closes on Escape, restores focus; switch toggles by keyboard and its label matches state; landmarks and footer text present
     - _Requirements: 1.1, 1.3, 1.4, 1.6, 1.7, 6.1, 6.2, 11.1, 11.3, 11.4, 11.11_
 
-- [ ] 15. Sandboxed preview
+- [x] 15. Sandboxed preview
   - [x] 15.1 Implement preview document builder
     - `src/ui/previewDocument.ts`: `SANDBOX_VALUE` whose only token is `allow-same-origin` (no scripts, forms, popups, or top navigation) and `buildSrcdoc` injecting the CSP meta (`default-src 'none'`, inline styles, `data:` images) into the stamped HTML. The visible preview is unchanged by the Audit_Frame design
     - _Requirements: 2.8, 2.9, 2.10, 2.11_
@@ -263,7 +263,7 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
     - `iframe` with `srcdoc` and sandbox; label "Sanitized static preview: scripts and live behavior do not run"; load detection with timeout; frame-load failure shows an error with retry and no Findings; exposes the frame document and its current width to the App; no network requests, no `localStorage` for user HTML
     - The Audit_Frame is not owned by this component. The audit pipeline (task 17.4) creates it per scan through `runAxeInAuditFrame` and removes it after every scan
     - _Requirements: 2.8, 2.12, 2.14, 12.1, 12.2, 12.4, 12.8_
-  - [-] 15.3 Write unit tests for the preview
+  - [x] 15.3 Write unit tests for the preview
     - Preview sandbox string is exactly `allow-same-origin` and omits `allow-scripts`, `allow-forms`, `allow-popups`, `allow-top-navigation`
     - Audit frame sandbox string (from `AUDIT_SANDBOX`) is exactly `allow-scripts` and omits `allow-same-origin`; neither frame ever pairs `allow-scripts` with `allow-same-origin`
     - Preview srcdoc contains the CSP; label text present; load failure shows retry and no Findings
@@ -325,6 +325,7 @@ All property tests use fast-check with a fixed seed and at least 100 runs. Any c
     - Add a CSP-enforcement probe, in headless Chrome and Edge over the DevTools protocol (not Playwright). In the AUDIT FRAME, deliberately SKIP the sanitizer (use `stampIds` only) and include (a) a `<script>` WITHOUT the nonce that calls `parent.postMessage("PWNED","*")`, and (b) an inline handler that does the same, for example `<img src="x" onerror="parent.postMessage('PWNED','*')">` and a `<button onclick=...>` that the probe clicks (or another element that fires its handler automatically). The parent page listens on `window` for any message (any source) whose data equals the string "PWNED", and the probe reports per browser whether it arrived. If CSP is enforced it must NOT arrive; "arrived" is a failure. Record the result per browser with versions; if the probe cannot be run, record "not run", never passed. The earlier bypass case in `scripts/axeIframeSpike/adapterProbe.js` used a forged message with a wrong nonce, which the parent ignores anyway, so it does not prove CSP enforcement
     - Existing evidence for the audit-frame browser check (task 7) is `scripts/axeIframeSpike/adapterProbe.html`, `scripts/axeIframeSpike/adapterProbe.js`, and the fixed `scripts/axeIframeSpike/cdpRun.mjs` (kills the browser tree by PID, discovers the real browser PID over CDP because Edge's launcher exits, prints the browser version, exits with code 2 if the page never reports done). Reuse or extend these; do not rewrite from scratch
     - Exit non-zero if a browser is missing or an assertion fails; print browser versions
+    - Per-sample real-browser audit: run analyze() in the real hidden audit frame (headless Chrome and Edge, reusing adapterProbe and cdpRun.mjs) on all three samples. Each must complete without AuditError. Grimmart must show its expected findings. Lantern must show zero keyboard/dark-pattern findings. If axe flags Lantern, fix the sample markup; never filter rules. Record 'not run' if no browser is available.
     - _Requirements: 4.9, 13.10, 13.11, 2.15, 2.20, 2.22_
   - [ ] 20.2 Run the browser check and record results
     - Also record the live srcdoc clobbering check results per case per browser. If that check could not be run, record it as "not run", never as passed
